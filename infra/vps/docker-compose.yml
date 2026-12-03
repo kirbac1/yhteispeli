@@ -1,0 +1,45 @@
+# Runs the Next.js web UI on a VPS, forwarding /api/* to the Azure API over HTTPS.
+#
+# Usage (from infra/vps/ after copying .env.example to .env):
+#   Existing reverse proxy (Nginx/Caddy/Traefik on host):
+#     docker compose up -d --build
+#   Fresh VPS (automatic Let's Encrypt HTTPS via bundled Caddy):
+#     docker compose --profile caddy up -d --build
+
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      API_URL: ${API_URL:?Set API_URL in infra/vps/.env to the Azure API URL (terraform output -raw api_url)}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["caddy"]
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in infra/vps/.env when using the caddy profile}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,285 @@
+import Foundation
+
+// Codable copies of the shapes in packages/contracts/src/index.ts. Money is in cents and days are
+// ISO date strings ("2026-12-08"), exactly as the API sends them.
+
+enum OrgKind: String, Codable, CaseIterable, Identifiable {
+    case store, supplier, chain
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .store: return String(localized: "Store", comment: "Organization kind")
+        case .supplier: return String(localized: "Supplier", comment: "Organization kind")
+        case .chain: return String(localized: "Chain office", comment: "Organization kind")
+        }
+    }
+}
+
+enum CampaignStatus: String, Codable, CaseIterable {
+    case draft, proposed, confirmed, cancelled
+    var label: String {
+        switch self {
+        case .draft: return String(localized: "Draft", comment: "Campaign status")
+        case .proposed: return String(localized: "Proposed", comment: "Campaign status")
+        case .confirmed: return String(localized: "Confirmed", comment: "Campaign status")
+        case .cancelled: return String(localized: "Cancelled", comment: "Campaign status")
+        }
+    }
+}
+
+enum ReplyStatus: String, Codable {
+    case invited, accepted, declined
+    var label: String {
+        switch self {
+        case .invited: return String(localized: "Awaiting reply", comment: "A store's reply")
+        case .accepted: return String(localized: "Accepted", comment: "A store's reply")
+        case .declined: return String(localized: "Declined", comment: "A store's reply")
+        }
+    }
+}
+
+enum Display: String, Codable, CaseIterable, Identifiable {
+    case shelf, end_cap, floor_stand
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .shelf: return String(localized: "Shelf", comment: "Display type")
+        case .end_cap: return String(localized: "End cap", comment: "Display type")
+        case .floor_stand: return String(localized: "Floor stand", comment: "Display type")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .shelf: return "square.split.1x2"
+        case .end_cap: return "square.stack.3d.up"
+        case .floor_stand: return "cube.box"
+        }
+    }
+}
+
+enum Role: String, Codable {
+    case admin, key_account, viewer, retailer, manager, staff, category_manager
+    var label: String {
+        switch self {
+        case .admin: return String(localized: "Admin", comment: "Role")
+        case .key_account: return String(localized: "Key account manager", comment: "Role")
+        case .viewer: return String(localized: "Viewer", comment: "Role")
+        case .retailer: return String(localized: "Retailer (kauppias)", comment: "Role")
+        case .manager: return String(localized: "Store manager", comment: "Role")
+        case .staff: return String(localized: "Staff", comment: "Role")
+        case .category_manager: return String(localized: "Category manager", comment: "Role")
+        }
+    }
+}
+
+/// Product categories are keys in the data ("dairy"); people see them in their own language.
+enum Category {
+    static func name(_ key: String) -> String {
+        switch key {
+        case "dairy": return String(localized: "dairy", comment: "Product category")
+        case "bakery": return String(localized: "bakery", comment: "Product category")
+        case "drinks": return String(localized: "drinks", comment: "Product category")
+        case "snacks": return String(localized: "snacks", comment: "Product category")
+        case "frozen": return String(localized: "frozen", comment: "Product category")
+        case "produce": return String(localized: "produce", comment: "Product category")
+        default: return key
+        }
+    }
+
+    /// At the start of a line: "Hedelmät ja vihannekset", not "Hedelmät Ja Vihannekset" as .capitalized would give.
+    static func title(_ key: String) -> String {
+        let n = name(key)
+        return n.prefix(1).uppercased() + n.dropFirst()
+    }
+}
+
+enum Permission: String, Codable {
+    case campaignsRead = "campaigns:read"
+    case campaignsWrite = "campaigns:write"
+    case repliesWrite = "replies:write"
+    case productsRead = "products:read"
+    case storesRead = "stores:read"
+    case overviewRead = "overview:read"
+    case membersManage = "members:manage"
+}
+
+struct Organization: Codable, Hashable {
+    let id: String
+    let kind: OrgKind
+    let name: String
+    let region: String?
+}
+
+struct Membership: Codable, Hashable, Identifiable {
+    let organization: Organization
+    let role: Role
+    let categories: [String]?
+    /// Kept as strings so a permission added to the API later does not break decoding.
+    let permissions: [String]
+    var id: String { organization.id }
+    func can(_ permission: Permission) -> Bool { permissions.contains(permission.rawValue) }
+}
+
+struct Me: Codable, Hashable {
+    let id: String
+    let name: String
+    let email: String
+    let memberships: [Membership]
+}
+
+struct ReplyCounts: Codable, Hashable {
+    let awaiting: Int
+    let accepted: Int
+    let declined: Int
+    var total: Int { awaiting + accepted + declined }
+}
+
+struct SupplierRef: Codable, Hashable {
+    let id: String
+    let name: String
+}
+
+struct CampaignSummary: Codable, Hashable, Identifiable {
+    let id: String
+    let title: String
+    let status: CampaignStatus
+    let startsOn: String
+    let endsOn: String
+    let replyBy: String
+    let supplier: SupplierRef
+    let replies: ReplyCounts
+    let plannedUnits: Int
+    let supportCents: Int
+
+    /// A store's counts cover only its own reply, so exactly one of them is 1.
+    var storeReply: ReplyStatus {
+        replies.accepted > 0 ? .accepted : replies.declined > 0 ? .declined : .invited
+    }
+
+    /// The API's rule (domain.ts replyOpen): proposed, up to and including the reply-by day in Helsinki.
+    func replyOpen(today: String = Format.helsinkiToday()) -> Bool {
+        status == .proposed && today <= replyBy
+    }
+
+    /// The title without the "Supplier: " prefix the seed data puts in front.
+    var shortTitle: String {
+        let prefix = "\(supplier.name): "
+        return title.hasPrefix(prefix) ? String(title.dropFirst(prefix.count)) : title
+    }
+}
+
+struct CampaignProduct: Codable, Hashable, Identifiable {
+    let id: String
+    let gtin: String
+    let name: String
+    let category: String
+    let listPriceCents: Int
+    let promoPriceCents: Int
+    let supportCentsPerUnit: Int
+}
+
+struct ReplyLine: Codable, Hashable {
+    let productId: String
+    let plannedUnits: Int
+}
+
+struct Participation: Codable, Hashable, Identifiable {
+    let storeId: String
+    let storeName: String
+    let region: String
+    let status: ReplyStatus
+    let display: Display?
+    let version: Int
+    let respondedAt: String?
+    let lines: [ReplyLine]
+    var id: String { storeId }
+    var plannedUnits: Int { lines.reduce(0) { $0 + $1.plannedUnits } }
+    func units(of productId: String) -> Int { lines.first { $0.productId == productId }?.plannedUnits ?? 0 }
+}
+
+struct CampaignDetail: Codable, Hashable, Identifiable {
+    let id: String
+    let title: String
+    let status: CampaignStatus
+    let startsOn: String
+    let endsOn: String
+    let replyBy: String
+    let supplier: SupplierRef
+    let replies: ReplyCounts
+    let plannedUnits: Int
+    let supportCents: Int
+    let replyOpen: Bool
+    let products: [CampaignProduct]
+    var participations: [Participation]
+
+    var shortTitle: String {
+        let prefix = "\(supplier.name): "
+        return title.hasPrefix(prefix) ? String(title.dropFirst(prefix.count)) : title
+    }
+}
+
+struct OverviewTotals: Codable, Hashable {
+    let campaigns: Int
+    let awaiting: Int
+    let accepted: Int
+    let declined: Int
+    let plannedUnits: Int
+    let supportCents: Int
+    var replies: ReplyCounts { ReplyCounts(awaiting: awaiting, accepted: accepted, declined: declined) }
+}
+
+struct Overview: Codable, Hashable {
+    let campaigns: [CampaignSummary]
+    let totals: OverviewTotals
+}
+
+struct DevUser: Codable, Hashable, Identifiable {
+    let userId: String
+    let userName: String
+    let organizationId: String
+    let organization: String
+    let role: Role
+    let region: String?
+    /// One row per membership: a person in two stores appears twice.
+    var id: String { "\(userId)/\(organizationId)" }
+}
+
+struct DevUsers: Codable, Hashable {
+    let supplier: [DevUser]
+    let store: [DevUser]
+    let chain: [DevUser]
+    func users(_ kind: OrgKind) -> [DevUser] {
+        switch kind {
+        case .store: return store
+        case .supplier: return supplier
+        case .chain: return chain
+        }
+    }
+}
+
+struct TokenResponse: Codable { let token: String }
+
+// Requests
+
+struct DevTokenBody: Encodable { let userId: String }
+
+/// PUT /campaigns/{id}/participations/{storeId}: take part with a display and units, or decline.
+enum ReplyBody: Encodable, Equatable {
+    case accepted(display: Display, lines: [ReplyLine])
+    case declined
+
+    private enum Keys: String, CodingKey { case status, display, lines }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Keys.self)
+        switch self {
+        case .accepted(let display, let lines):
+            try c.encode(ReplyStatus.accepted, forKey: .status)
+            try c.encode(display, forKey: .display)
+            try c.encode(lines, forKey: .lines)
+        case .declined:
+            try c.encode(ReplyStatus.declined, forKey: .status)
+        }
+    }
+}
+
+struct EmptyBody: Encodable {}

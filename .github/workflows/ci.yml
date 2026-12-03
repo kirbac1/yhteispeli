@@ -1,0 +1,63 @@
+name: CI
+
+# Pull requests and main only, so work-in-progress branches do not spend CI minutes.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer commit on the same pull request or branch replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # The API tests run against a real Postgres, the same major version as docker-compose.yml.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: yhteispeli
+          POSTGRES_PASSWORD: yhteispeli
+          POSTGRES_DB: yhteispeli_test
+        ports:
+          - 5432:5432
+        # -h 127.0.0.1: while initialising, Postgres listens only on its socket and then restarts.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U yhteispeli -d yhteispeli_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      # Node 26 ships npm 11; package-lock.json is written with npm 12. npm 12 does not run
+      # dependency install scripts unless allowed, and only warns. The one that would run on
+      # Linux is esbuild's, which is not needed: the binary comes from @esbuild/linux-x64.
+      - run: npm install --global npm@12
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://yhteispeli:yhteispeli@localhost:5432/yhteispeli_test
+
+      - run: npm run build -w @yhteispeli/web
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'

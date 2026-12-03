@@ -1,0 +1,244 @@
+name: Deploy
+
+# After CI passes on main, or when started by hand from main: build both images, push them to
+# the registry tagged with the commit SHA, terraform apply with those tags, run the database
+# migrations, then check the public URL answers.
+# Pull requests that change infra/ get a terraform plan in the run summary; nothing is applied.
+#
+# Signs in to Azure with OIDC: the repository variables name an Entra ID app registration
+# whose federated credentials trust this repository's main branch and its pull requests
+# (infra/bootstrap creates it). There are no Azure secrets in GitHub. See infra/README.md.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      reset_demo_data:
+        description: Replace all data with the made-up demo data after migrating (needed once, on the first deploy)
+        type: boolean
+        default: false
+  pull_request:
+    paths: ['infra/**']
+
+permissions:
+  contents: read
+  id-token: write # the OIDC token azure/login and Terraform exchange for an Azure token
+
+env:
+  TERRAFORM_VERSION: 1.17.3
+  # Terraform's azurerm provider and backend sign in with the same OIDC token.
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  ARM_USE_OIDC: 'true'
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: '0'
+  TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
+  TF_VAR_acr_name: ${{ vars.ACR_NAME }}
+  TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+  TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+
+jobs:
+  plan:
+    name: Terraform plan
+    # Pull requests from forks get no OIDC token, so they could not sign in anyway.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: terraform-plan-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: infra
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - run: terraform fmt -check -recursive
+
+      - name: terraform init
+        run: >-
+          terraform init
+          -backend-config="resource_group_name=$TFSTATE_RESOURCE_GROUP"
+          -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT"
+
+      - run: terraform validate
+
+      - name: terraform plan
+        run: |
+          # Plan against the images that are deployed now, so the plan shows infrastructure
+          # changes only. -lock=false: a plan writes nothing, and must not block a deploy.
+          api_tag=$(terraform output -raw api_image_tag 2>/dev/null || echo not-deployed-yet)
+          web_tag=$(terraform output -raw web_image_tag 2>/dev/null || echo not-deployed-yet)
+          terraform plan -lock=false -out=tfplan -var "api_image_tag=$api_tag" -var "web_image_tag=$web_tag"
+          {
+            echo '### Terraform plan'
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Build, apply, migrate, smoke-test
+    # workflow_run: only for CI's push runs on this repository's main. A pull request from a
+    # fork whose branch is also called "main" must never get here.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    # The first deploy creates the PostgreSQL server, which alone takes 5-15 minutes.
+    timeout-minutes: 45
+    # One deploy at a time, never cancelled half-way through an apply. A newer waiting run
+    # replaces an older waiting one, so the latest commit is what ends up deployed.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      # workflow_run runs this file from main's head, but deploys the commit CI checked.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      REGISTRY: ${{ vars.ACR_NAME }}.azurecr.io
+
+    steps:
+      - name: Check the repository variables
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          ACR_NAME: ${{ vars.ACR_NAME }}
+        run: |
+          missing=0
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID AZURE_RESOURCE_GROUP ACR_NAME TFSTATE_RESOURCE_GROUP TFSTATE_STORAGE_ACCOUNT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository variable $name is not set. Run infra/bootstrap and set its outputs (infra/README.md)."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign in to the registry
+        run: |
+          az config set extension.use_dynamic_install=yes_without_prompt
+          az acr login --name "$TF_VAR_acr_name"
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Layers are cached in the GitHub Actions cache: an unchanged dependency layer is not
+      # rebuilt, which keeps runner minutes down.
+      - name: Build and push the API image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ env.REGISTRY }}/yhteispeli-api:${{ env.SHA }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Build and push the web image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ env.REGISTRY }}/yhteispeli-web:${{ env.SHA }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform init
+        working-directory: infra
+        run: >-
+          terraform init
+          -backend-config="resource_group_name=$TFSTATE_RESOURCE_GROUP"
+          -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT"
+
+      - name: terraform plan
+        working-directory: infra
+        run: terraform plan -out=tfplan -var "api_image_tag=$SHA" -var "web_image_tag=$SHA"
+
+      - name: terraform apply
+        working-directory: infra
+        run: terraform apply tfplan
+
+      - name: Read Terraform outputs
+        id: tf
+        working-directory: infra
+        run: |
+          {
+            echo "web_url=$(terraform output -raw web_url)"
+            echo "api_url=$(terraform output -raw api_url)"
+            echo "resource_group=$(terraform output -raw resource_group_name)"
+            echo "migrate_job=$(terraform output -raw migrate_job_name)"
+            echo "demo_reset_job=$(terraform output -raw demo_reset_job_name)"
+          } >> "$GITHUB_OUTPUT"
+
+      # After the apply, so the job runs the image just built. The new API revision may
+      # start before this finishes: migrations must keep the previous code working
+      # (add first, remove in a later deploy).
+      - name: Migrate the database
+        run: infra/scripts/run-job.sh "${{ steps.tf.outputs.resource_group }}" "${{ steps.tf.outputs.migrate_job }}"
+
+      - name: Reset the demo data
+        if: inputs.reset_demo_data && steps.tf.outputs.demo_reset_job != ''
+        run: infra/scripts/run-job.sh "${{ steps.tf.outputs.resource_group }}" "${{ steps.tf.outputs.demo_reset_job }}"
+
+      - name: Smoke test
+        env:
+          WEB_URL: ${{ steps.tf.outputs.web_url }}
+          API_URL: ${{ steps.tf.outputs.api_url }}
+        run: |
+          # Container Apps may be scaled to zero: the first request waits for them to start.
+          for attempt in $(seq 1 30); do
+            if [ -n "$WEB_URL" ]; then
+              if curl --fail --silent --show-error --max-time 30 "$WEB_URL/api/health" | grep -q '"ok":true' \
+                && curl --fail --silent --show-error --max-time 30 --output /dev/null "$WEB_URL/"; then
+                echo "$WEB_URL is up: the page loads and the API reaches the database."
+                echo "Deployed \`${SHA::7}\` to $WEB_URL" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            elif [ -n "$API_URL" ]; then
+              if curl --fail --silent --show-error --max-time 30 "$API_URL/health" | grep -q '"ok":true'; then
+                echo "$API_URL is up and reaches the database."
+                echo "Deployed API \`${SHA::7}\` to $API_URL (set as \`API_URL\` on your VPS)." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            else
+              echo "::error::Neither web_url nor api_url was exported by Terraform."
+              exit 1
+            fi
+            echo "Attempt $attempt: not healthy yet."
+            sleep 10
+          done
+          echo "::error::Smoke test failed. Check the apps' logs in Log Analytics (ContainerAppConsoleLogs_CL)."
+          exit 1

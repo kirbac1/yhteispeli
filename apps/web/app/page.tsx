@@ -1,0 +1,211 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import type { DevUsers, OrgKind } from '@yhteispeli/contracts';
+import type { Model } from '../components/display-scene';
+import { Brand, DisplayScene, ErrorNote, Load } from '../components/ui';
+import { api, home, startSession, useLoad } from '../lib/api';
+import { LanguageSwitch, useT } from '../lib/i18n';
+import type { Messages } from '../lib/messages';
+
+// The three kinds of display, as a store would set them up.
+const showcase: Model[] = [
+  {
+    fixture: 'shelf',
+    sign: { title: 'Meijeriviikko', detail: '−20 %' },
+    products: [
+      { id: 'a', category: 'dairy', units: 140 },
+      { id: 'b', category: 'dairy', units: 110 },
+      { id: 'c', category: 'snacks', units: 90 },
+      { id: 'd', category: 'frozen', units: 120 },
+    ],
+  },
+  {
+    fixture: 'end_cap',
+    sign: { title: 'Mehuviikko', detail: '1,75 €' },
+    products: [
+      { id: 'e', category: 'drinks', units: 150 },
+      { id: 'f', category: 'drinks', units: 120 },
+      { id: 'g', category: 'drinks', units: 140 },
+      { id: 'h', category: 'snacks', units: 70 },
+    ],
+  },
+  {
+    fixture: 'floor_stand',
+    sign: { title: 'Sadonkorjuu', detail: 'Kotimaista' },
+    products: [
+      { id: 'i', category: 'produce', units: 170 },
+      { id: 'j', category: 'bakery', units: 36 },
+      { id: 'k', category: 'produce', units: 90 },
+    ],
+  },
+];
+
+const roleIcons: Record<OrgKind, string> = { supplier: '🚚', store: '🏪', chain: '📊' };
+
+// Product names stay as they are; descriptive items come from the dictionary.
+function stackGroups(t: Messages): { title: string; items: string[]; next?: boolean }[] {
+  const g = t.landing.stackGroups;
+  const i = t.landing.stackItems;
+  return [
+    { title: g.backend, items: ['Node.js', 'TypeScript', 'Fastify', 'Zod', 'Kysely', 'PostgreSQL', i.outbox] },
+    { title: g.frontend, items: ['Next.js', 'React', 'SVG'] },
+    { title: g.cloud, items: ['Azure Container Apps', 'Terraform', 'Microsoft Entra ID', 'OpenTelemetry', 'GitHub OIDC'] },
+    { title: g.quality, items: [i.realPostgres, i.concurrency, i.openapi, i.prReview] },
+    { title: g.next, items: [i.dbt, i.assistant], next: true },
+  ];
+}
+
+const roadmapStates: ('done' | 'next' | 'later')[] = ['done', 'done', 'next', 'later'];
+
+export default function Landing() {
+  const router = useRouter();
+  const t = useT();
+  const users = useLoad(() => api<DevUsers>('/dev/users'), []);
+  const [chosen, setChosen] = useState<Partial<Record<OrgKind, string>>>({});
+  const [error, setError] = useState<unknown>();
+
+  async function signIn(kind: OrgKind, list: DevUsers[OrgKind]) {
+    const pickedKey = chosen[kind];
+    const entry = list.find((u) => `${u.userId}:${u.organizationId}` === pickedKey) ?? list[0];
+    if (!entry) return;
+    try {
+      const { token } = await api<{ token: string }>('/dev/token', { method: 'POST', body: { userId: entry.userId } });
+      const session = await startSession(token, entry.organizationId);
+      router.push(home[session.active.organization.kind]);
+    } catch (e) {
+      setError(e);
+    }
+  }
+
+  return (
+    <main className="landing">
+      <div className="wrap landing-top">
+        <Brand />
+        <span className="spacer" />
+        <LanguageSwitch />
+        <a className="button secondary" href="#try">
+          {t.landing.tryIt}
+        </a>
+      </div>
+
+      <section className="wrap hero">
+        <div>
+          <span className="eyebrow">{t.landing.eyebrow}</span>
+          <h1>
+            {t.landing.title} <em>{t.landing.titleEm}</em>
+          </h1>
+          <p className="lead">{t.landing.lead}</p>
+          <div className="hero-actions">
+            <a className="button" href="#try">
+              {t.landing.signInAsRole}
+            </a>
+            <a className="button secondary" href="/api/openapi.json">
+              API (OpenAPI)
+            </a>
+          </div>
+        </div>
+        <div className="hero-scene">
+          <DisplayScene models={showcase} />
+        </div>
+      </section>
+
+      <section className="wrap" id="try">
+        <div className="section-title">
+          <h2>{t.landing.tryAs}</h2>
+          <span className="muted">{t.landing.tryNote}</span>
+        </div>
+        <ErrorNote error={error} />
+        <Load state={users}>
+          {(data) => (
+            <div className="roles">
+              {(['supplier', 'store', 'chain'] as const).map((kind) => (
+                <section key={kind} className="card role-card">
+                  <span className="icon" aria-hidden>
+                    {roleIcons[kind]}
+                  </span>
+                  <h3>{t.landing.roles[kind].title}</h3>
+                  <p>{t.landing.roles[kind].text}</p>
+                  <select
+                    aria-label={t.landing.person(t.landing.roles[kind].title)}
+                    value={chosen[kind] ?? `${data[kind][0]?.userId}:${data[kind][0]?.organizationId}`}
+                    onChange={(e) => setChosen({ ...chosen, [kind]: e.target.value })}
+                  >
+                    {Object.entries(Object.groupBy(data[kind], (u) => u.region ?? u.organization)).map(([group, list]) => (
+                      <optgroup key={group} label={group}>
+                        {list!.map((u) => (
+                          <option key={`${u.userId}:${u.organizationId}`} value={`${u.userId}:${u.organizationId}`}>
+                            {kind === 'store' ? `${u.organization} — ` : ''}
+                            {u.userName}, {t.roles[u.role]}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <button onClick={() => signIn(kind, data[kind])}>{t.landing.roles[kind].signIn}</button>
+                </section>
+              ))}
+            </div>
+          )}
+        </Load>
+      </section>
+
+      <section className="wrap">
+        <div className="section-title">
+          <h2>{t.landing.about}</h2>
+        </div>
+        <div className="showcase">
+          <article className="card">
+            <h3>
+              {t.landing.features} <span className="chip brand">{t.landing.step1}</span>
+            </h3>
+            <ul className="features">
+              {t.landing.featureList.map(([title, text]) => (
+                <li key={title}>
+                  <div>
+                    <b>{title}</b>
+                    <span>{text}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </article>
+          <article className="card">
+            <h3>{t.landing.techStack}</h3>
+            <div className="stack">
+              {stackGroups(t).map((group) => (
+                <div key={group.title}>
+                  <h4>{group.title}</h4>
+                  <div className="chips">
+                    {group.items.map((item) => (
+                      <span key={item} className={`chip ${group.next ? 'next' : ''}`}>
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </article>
+          <article className="card">
+            <h3>{t.landing.roadmap}</h3>
+            <ol className="roadmap">
+              {t.landing.roadmapSteps.map(([title, text], i) => (
+                <li key={title} className={roadmapStates[i]}>
+                  <b>{title}</b>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ol>
+          </article>
+        </div>
+      </section>
+
+      <footer className="wrap footer">
+        <span>{t.landing.footer}</span>
+        <span>{t.landing.footerNote}</span>
+      </footer>
+    </main>
+  );
+}

@@ -1,0 +1,9 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+# Local backend settings (see README.md); the values are not secret, just per-account.
+backend.hcl
+# .terraform.lock.hcl is committed: it pins provider versions and checksums.

@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: yhteispeli
+      POSTGRES_PASSWORD: yhteispeli
+      POSTGRES_DB: yhteispeli
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yhteispeli -d yhteispeli"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - db:/var/lib/postgresql/data
+
+volumes:
+  db:

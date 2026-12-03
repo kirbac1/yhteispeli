@@ -1,0 +1,16 @@
+{
+  "name": "yhteispeli",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "db:up": "docker compose up -d --wait db",
+    "db:migrate": "npm run migrate -w @yhteispeli/api",
+    "db:seed": "npm run seed -w @yhteispeli/api",
+    "dev": "npm run dev -w @yhteispeli/api & npm run dev -w @yhteispeli/web & wait",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  }
+}

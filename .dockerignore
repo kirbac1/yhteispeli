@@ -1,0 +1,25 @@
+# Both images build with the repo root as context (they need the workspace lockfile and
+# packages/contracts). Keep the context small and free of local state.
+.git
+.github
+.claude
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+**/coverage
+.env
+.env.*
+**/.DS_Store
+
+# Not part of either image.
+infra
+ios
+docs
+**/*.md
+docker-compose.yml
+apps/api/test
+apps/api/vitest.config.ts
+
+# Build instructions are read by BuildKit even when excluded here.
+**/Dockerfile
+.dockerignore

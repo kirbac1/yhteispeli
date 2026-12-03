@@ -1,0 +1,1744 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ (list %@) · support %@ / unit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (list %2$@) · support %3$@ / unit"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (lista %2$@) · tuki %3$@ / kpl"
+          }
+        }
+      }
+    },
+    "%@ accepted · %@ declined · %@ awaiting" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ accepted · %2$@ declined · %3$@ awaiting"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ mukana · %2$@ ei mukana · %3$@ odottaa"
+          }
+        }
+      }
+    },
+    "%@ units" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kpl"
+          }
+        }
+      }
+    },
+    "%@ units planned" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kpl suunniteltu"
+          }
+        }
+      }
+    },
+    "%@ units · support %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ units · support %2$@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kpl · tuki %2$@"
+          }
+        }
+      }
+    },
+    "%@ with %lld packs of %lld products." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ with %#@packs@ of %#@products@."
+          },
+          "substitutions" : {
+            "packs" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pack"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg packs"
+                    }
+                  }
+                }
+              }
+            },
+            "products" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg product"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg products"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %#@packs@, %#@products@."
+          },
+          "substitutions" : {
+            "packs" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pakkaus"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pakkausta"
+                    }
+                  }
+                }
+              }
+            },
+            "products" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg tuote"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg tuotetta"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ units" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ units"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ kpl"
+          }
+        }
+      }
+    },
+    "%@ · GTIN %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · GTIN %2$@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · GTIN %2$@"
+          }
+        }
+      }
+    },
+    "%@ · one pack ≈ %lld units" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · yksi pakkaus ≈ %2$lld kpl"
+          }
+        }
+      }
+    },
+    "%@, empty." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, empty."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, tyhjä."
+          }
+        }
+      }
+    },
+    "%lld accepted, %lld declined, %lld awaiting reply" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld accepted, %2$lld declined, %3$lld awaiting reply"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld mukana, %2$lld ei mukana, %3$lld odottaa vastausta"
+          }
+        }
+      }
+    },
+    "%lld fewer units of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld fewer units of %2$@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld kpl vähemmän: %2$@"
+          }
+        }
+      }
+    },
+    "%lld found" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löytyi %lld"
+          }
+        }
+      }
+    },
+    "%lld more units of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld more units of %2$@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld kpl lisää: %2$@"
+          }
+        }
+      }
+    },
+    "0" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0"
+          }
+        }
+      }
+    },
+    "Accepted" : {
+      "comment" : "A store's reply",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mukana"
+          }
+        }
+      }
+    },
+    "Account and organization" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tili ja organisaatio"
+          }
+        }
+      }
+    },
+    "Act for" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toimi organisaation puolesta"
+          }
+        }
+      }
+    },
+    "Add units for at least one product." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisää määrä vähintään yhdelle tuotteelle."
+          }
+        }
+      }
+    },
+    "Admin" : {
+      "comment" : "Role",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pääkäyttäjä"
+          }
+        }
+      }
+    },
+    "All" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaikki"
+          }
+        }
+      }
+    },
+    "As %@ you can see this invitation; the retailer or a store manager replies." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roolissa %@ näet kutsun; kauppias tai myymäläpäällikkö vastaa."
+          }
+        }
+      }
+    },
+    "Awaiting" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odottaa"
+          }
+        }
+      }
+    },
+    "Awaiting reply" : {
+      "comment" : "A store's reply",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odottaa vastausta"
+          }
+        }
+      }
+    },
+    "Awaiting the store’s reply (%lld)" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odottaa kaupan vastausta (%lld)"
+          }
+        }
+      }
+    },
+    "Awaiting your reply (%lld)" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odottaa vastaustasi (%lld)"
+          }
+        }
+      }
+    },
+    "Campaigns" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampanjat"
+          }
+        }
+      }
+    },
+    "Campaigns (%lld)" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampanjat (%lld)"
+          }
+        }
+      }
+    },
+    "Can't reach Yhteispeli. Check your connection and try again." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhteispeliin ei saada yhteyttä. Tarkista verkkoyhteys ja yritä uudelleen."
+          }
+        }
+      }
+    },
+    "Can't reach the local API at %@. Start it with npm run dev." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paikalliseen rajapintaan (%@) ei saada yhteyttä. Käynnistä se komennolla npm run dev."
+          }
+        }
+      }
+    },
+    "Cancelled" : {
+      "comment" : "Campaign status",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peruttu"
+          }
+        }
+      }
+    },
+    "Category manager" : {
+      "comment" : "Role",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategoriapäällikkö"
+          }
+        }
+      }
+    },
+    "Chain office" : {
+      "comment" : "Organization kind",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketjukonttori"
+          }
+        }
+      }
+    },
+    "Choose “Take part” to plan your display." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valitse ”Mukana”, niin voit suunnitella esillepanosi."
+          }
+        }
+      }
+    },
+    "Closed" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Päättyneet"
+          }
+        }
+      }
+    },
+    "Confirm campaign" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vahvista kampanja"
+          }
+        }
+      }
+    },
+    "Confirm this campaign?" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vahvistetaanko kampanja?"
+          }
+        }
+      }
+    },
+    "Confirm to go ahead with the %lld stores that accepted. Stores that have not replied are left out." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Confirm to go ahead with the %lld store that accepted. Stores that have not replied are left out."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Confirm to go ahead with the %lld stores that accepted. Stores that have not replied are left out."
+                }
+              }
+            }
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vahvista, niin kampanja toteutuu %lld mukaan lähteneen kaupan kanssa. Vastaamatta jättäneet kaupat jäävät pois."
+          }
+        }
+      }
+    },
+    "Confirm with %lld stores" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Confirm with %lld store"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Confirm with %lld stores"
+                }
+              }
+            }
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vahvista %lld kaupan kanssa"
+          }
+        }
+      }
+    },
+    "Confirmed" : {
+      "comment" : "Campaign status",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vahvistettu"
+          }
+        }
+      }
+    },
+    "Confirmed with %lld stores." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Confirmed with %lld store."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Confirmed with %lld stores."
+                }
+              }
+            }
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vahvistettu %lld kaupan kanssa."
+          }
+        }
+      }
+    },
+    "Could not load" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lataus epäonnistui"
+          }
+        }
+      }
+    },
+    "Create a campaign on the web; it shows up here." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luo kampanja verkossa, niin se näkyy täällä."
+          }
+        }
+      }
+    },
+    "Decision" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Päätös"
+          }
+        }
+      }
+    },
+    "Declined" : {
+      "comment" : "A store's reply",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei mukana"
+          }
+        }
+      }
+    },
+    "Display" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esillepano"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valmis"
+          }
+        }
+      }
+    },
+    "Draft" : {
+      "comment" : "Campaign status",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luonnos"
+          }
+        }
+      }
+    },
+    "End cap" : {
+      "comment" : "Display type",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hyllynpääty"
+          }
+        }
+      }
+    },
+    "Everyone (%@)" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaikki (%@)"
+          }
+        }
+      }
+    },
+    "Floor stand" : {
+      "comment" : "Display type",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lattiateline"
+          }
+        }
+      }
+    },
+    "Full access for the organization." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Täydet oikeudet organisaatiossa."
+          }
+        }
+      }
+    },
+    "Invitations" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kutsut"
+          }
+        }
+      }
+    },
+    "Invite stores to drafts on the web." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kutsu kaupat luonnoksiin verkossa."
+          }
+        }
+      }
+    },
+    "Key account manager" : {
+      "comment" : "Role",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avainasiakaspäällikkö"
+          }
+        }
+      }
+    },
+    "Local sign-in: pick a person to act as." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paikallinen kirjautuminen: valitse henkilö, jonka roolissa toimit."
+          }
+        }
+      }
+    },
+    "Name, store or region" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimi, kauppa tai alue"
+          }
+        }
+      }
+    },
+    "No campaigns yet" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei vielä kampanjoita"
+          }
+        }
+      }
+    },
+    "No connection" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei yhteyttä"
+          }
+        }
+      }
+    },
+    "No invitations yet" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei vielä kutsuja"
+          }
+        }
+      }
+    },
+    "No one matches “%@”" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haulla ”%@” ei löytynyt ketään"
+          }
+        }
+      }
+    },
+    "No stores here." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei kauppoja tässä."
+          }
+        }
+      }
+    },
+    "No stores invited yet." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kauppoja ei ole vielä kutsuttu."
+          }
+        }
+      }
+    },
+    "No supplier has proposed a campaign yet." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yksikään toimittaja ei ole vielä ehdottanut kampanjaa."
+          }
+        }
+      }
+    },
+    "Not sent: no connection. Your reply is still here; save again when you are back online." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei lähetetty: ei yhteyttä. Vastauksesi on yhä tallessa; tallenna uudelleen, kun yhteys palaa."
+          }
+        }
+      }
+    },
+    "Not this time" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei tällä kertaa"
+          }
+        }
+      }
+    },
+    "Not yet" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei vielä"
+          }
+        }
+      }
+    },
+    "Offline: showing what was loaded %@. Pull down to try again." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei yhteyttä: näytetään %@ ladatut tiedot. Yritä uudelleen vetämällä alas."
+          }
+        }
+      }
+    },
+    "Organization type" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organisaation tyyppi"
+          }
+        }
+      }
+    },
+    "Overview" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhteenveto"
+          }
+        }
+      }
+    },
+    "Planned units" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suunniteltu, kpl"
+          }
+        }
+      }
+    },
+    "Planned units of %@" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suunniteltu määrä: %@"
+          }
+        }
+      }
+    },
+    "Portfolio project, not affiliated with Kesko. All stores, people and products are made up (the fictional chain Ruokapiste)." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portfolioprojekti, ei liity Keskoon. Kaikki kaupat, henkilöt ja tuotteet ovat keksittyjä (kuvitteellinen Ruokapiste-ketju)."
+          }
+        }
+      }
+    },
+    "Products" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuotteet"
+          }
+        }
+      }
+    },
+    "Proposed" : {
+      "comment" : "Campaign status",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehdotettu"
+          }
+        }
+      }
+    },
+    "Read-only." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vain katselu."
+          }
+        }
+      }
+    },
+    "Reload" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lataa uudelleen"
+          }
+        }
+      }
+    },
+    "Reload their version" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lataa heidän versionsa"
+          }
+        }
+      }
+    },
+    "Replied" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastatut"
+          }
+        }
+      }
+    },
+    "Replies closed %@" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastausaika päättyi %@"
+          }
+        }
+      }
+    },
+    "Replies closed on %@." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastausaika päättyi %@."
+          }
+        }
+      }
+    },
+    "Replies for the store." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastaa kaupan puolesta."
+          }
+        }
+      }
+    },
+    "Reply by %@" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastaa viimeistään %@"
+          }
+        }
+      }
+    },
+    "Reply by %@ · %lld days left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reply by %1$@ · %2$lld days left"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastaa viimeistään %1$@ · %2$lld päivää jäljellä"
+          }
+        }
+      }
+    },
+    "Reply by tomorrow" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastaa viimeistään huomenna"
+          }
+        }
+      }
+    },
+    "Reply today" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastaa tänään"
+          }
+        }
+      }
+    },
+    "Retailer (kauppias)" : {
+      "comment" : "Role",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kauppias"
+          }
+        }
+      }
+    },
+    "Runs campaigns, can confirm." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoitaa kampanjat, voi vahvistaa."
+          }
+        }
+      }
+    },
+    "Save reply" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tallenna vastaus"
+          }
+        }
+      }
+    },
+    "Saved. Your reply is %@." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tallennettu. Vastauksesi: %@."
+          }
+        }
+      }
+    },
+    "Sees invitations, cannot reply." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näkee kutsut, ei voi vastata."
+          }
+        }
+      }
+    },
+    "Sees their categories only." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näkee vain omat kategoriansa."
+          }
+        }
+      }
+    },
+    "Shelf" : {
+      "comment" : "Display type",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hylly"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näytä"
+          }
+        }
+      }
+    },
+    "Showing campaigns with products in your categories: %@." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näytetään kampanjat, joissa on tuotteita kategorioistasi: %@."
+          }
+        }
+      }
+    },
+    "Sign in" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirjaudu"
+          }
+        }
+      }
+    },
+    "Sign out" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirjaudu ulos"
+          }
+        }
+      }
+    },
+    "Signs in as %@" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirjautuu henkilönä %@"
+          }
+        }
+      }
+    },
+    "Staff" : {
+      "comment" : "Role",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Työntekijä"
+          }
+        }
+      }
+    },
+    "Store" : {
+      "comment" : "Organization kind",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kauppa"
+          }
+        }
+      }
+    },
+    "Store manager" : {
+      "comment" : "Role",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Myymäläpäällikkö"
+          }
+        }
+      }
+    },
+    "Store replies" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kauppojen vastaukset"
+          }
+        }
+      }
+    },
+    "Stores (%@)" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaupat (%@)"
+          }
+        }
+      }
+    },
+    "Stores that accepted go ahead (%lld). Stores can no longer change their replies." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampanja toteutuu mukaan lähteneiden kauppojen kanssa (%lld). Kaupat eivät voi enää muuttaa vastauksiaan."
+          }
+        }
+      }
+    },
+    "Stores that accepted go ahead (%lld). Stores that have not replied are left out (%lld). Stores can no longer change their replies." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stores that accepted go ahead (%1$lld). Stores that have not replied are left out (%2$lld). Stores can no longer change their replies."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kampanja toteutuu mukaan lähteneiden kauppojen kanssa (%1$lld). Vastaamatta jättäneet kaupat jäävät pois (%2$lld). Kaupat eivät voi enää muuttaa vastauksiaan."
+          }
+        }
+      }
+    },
+    "Supplier" : {
+      "comment" : "Organization kind",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tavarantoimittaja"
+          }
+        }
+      }
+    },
+    "Supplier support" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toimittajien tuki"
+          }
+        }
+      }
+    },
+    "Supplier support for your store: %@" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toimittajan tuki kaupallesi: %@"
+          }
+        }
+      }
+    },
+    "Suppliers and stores plan campaigns together" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toimittajat ja kaupat suunnittelevat kampanjat yhdessä"
+          }
+        }
+      }
+    },
+    "Support" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuki"
+          }
+        }
+      }
+    },
+    "Support %@ / unit" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuki %@ / kpl"
+          }
+        }
+      }
+    },
+    "Take part" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mukana"
+          }
+        }
+      }
+    },
+    "Take part or not" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mukana vai ei"
+          }
+        }
+      }
+    },
+    "The display holds %lld of %lld packs: plan a bigger display or fewer units." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The display holds %1$lld of %2$lld packs: plan a bigger display or fewer units."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esillepanoon mahtuu %1$lld / %2$lld pakkausta: valitse suurempi esillepano tai pienemmät määrät."
+          }
+        }
+      }
+    },
+    "The server answered %lld. Is the API running (npm run dev)?" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvelin vastasi %lld. Onko rajapinta käynnissä (npm run dev)?"
+          }
+        }
+      }
+    },
+    "The server's answer was not what this version of the app expects. Update the app." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvelimen vastaus ei ole sitä, mitä tämä sovelluksen versio odottaa. Päivitä sovellus."
+          }
+        }
+      }
+    },
+    "The supplier has cancelled this campaign." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toimittaja on perunut kampanjan."
+          }
+        }
+      }
+    },
+    "The supplier has confirmed this campaign." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toimittaja on vahvistanut kampanjan."
+          }
+        }
+      }
+    },
+    "The supplier has not proposed this campaign yet." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toimittaja ei ole vielä ehdottanut kampanjaa."
+          }
+        }
+      }
+    },
+    "Totals" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhteensä"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yritä uudelleen"
+          }
+        }
+      }
+    },
+    "Try these" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokeile näitä"
+          }
+        }
+      }
+    },
+    "Viewer" : {
+      "comment" : "Role",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katselija"
+          }
+        }
+      }
+    },
+    "Waiting for stores (%lld)" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odottaa kauppoja (%lld)"
+          }
+        }
+      }
+    },
+    "When a supplier invites %@ to a campaign, it shows up here." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun toimittaja kutsuu kaupan %@ kampanjaan, kutsu näkyy täällä."
+          }
+        }
+      }
+    },
+    "Works in %lld stores: switch between them in the app." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Työskentelee %lld kaupassa: vaihda niiden välillä sovelluksessa."
+          }
+        }
+      }
+    },
+    "Yhteispeli" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhteispeli"
+          }
+        }
+      }
+    },
+    "You can change a reply until its reply-by day." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastausta voi muuttaa vastauspäivään asti."
+          }
+        }
+      }
+    },
+    "You can change your reply until %@." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voit muuttaa vastaustasi %@ asti."
+          }
+        }
+      }
+    },
+    "You can confirm once at least one store has accepted." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voit vahvistaa, kun vähintään yksi kauppa on lähtenyt mukaan."
+          }
+        }
+      }
+    },
+    "You do not belong to any organization yet. Ask an admin of your organization to add you." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et kuulu vielä mihinkään organisaatioon. Pyydä organisaatiosi pääkäyttäjää lisäämään sinut."
+          }
+        }
+      }
+    },
+    "Your display" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esillepanosi"
+          }
+        }
+      }
+    },
+    "Your reply" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastauksesi"
+          }
+        }
+      }
+    },
+    "Your reply: %@" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastauksesi: %@"
+          }
+        }
+      }
+    },
+    "Your sign-in has expired. Pick a person again." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirjautumisesi on vanhentunut. Valitse henkilö uudelleen."
+          }
+        }
+      }
+    },
+    "Your store has not replied yet." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kauppasi ei ole vielä vastannut."
+          }
+        }
+      }
+    },
+    "Your store is not taking part." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kauppasi ei ole mukana."
+          }
+        }
+      }
+    },
+    "Your store’s reply:" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kauppasi vastaus:"
+          }
+        }
+      }
+    },
+    "Your units: %@" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Määräsi: %@ kpl"
+          }
+        }
+      }
+    },
+    "bakery" : {
+      "comment" : "Product category",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "leipomo"
+          }
+        }
+      }
+    },
+    "dairy" : {
+      "comment" : "Product category",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "meijeri"
+          }
+        }
+      }
+    },
+    "drinks" : {
+      "comment" : "Product category",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "juomat"
+          }
+        }
+      }
+    },
+    "frozen" : {
+      "comment" : "Product category",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pakasteet"
+          }
+        }
+      }
+    },
+    "list price %@" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "listahinta %@"
+          }
+        }
+      }
+    },
+    "produce" : {
+      "comment" : "Product category",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hedelmät ja vihannekset"
+          }
+        }
+      }
+    },
+    "snacks" : {
+      "comment" : "Product category",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "herkut"
+          }
+        }
+      }
+    },
+    "• %@" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• %@"
+          }
+        }
+      }
+    },
+    "− and + change one pack (%lld units); type any number." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "− ja + muuttavat yhden pakkauksen (%lld kpl); voit myös kirjoittaa minkä tahansa määrän."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
