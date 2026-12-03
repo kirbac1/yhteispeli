@@ -14,7 +14,7 @@ struct InvitationsView: View {
                 list(campaigns)
             }
             .navigationTitle("Invitations")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountMenu() } }
+            .toolbar { HomeToolbar() }
             .navigationDestination(for: CampaignSummary.self) { c in
                 InvitationDetailView(campaignId: c.id, title: c.shortTitle, membership: membership, onChange: load)
             }
@@ -40,8 +40,8 @@ struct InvitationsView: View {
             }
             if !awaiting.isEmpty {
                 Section(membership.can(.repliesWrite)
-                        ? String(localized: "Awaiting your reply (\(awaiting.count))")
-                        : String(localized: "Awaiting the store’s reply (\(awaiting.count))")) {
+                        ? String(localized: "Awaiting your reply (\(awaiting.count))", bundle: .app)
+                        : String(localized: "Awaiting the store’s reply (\(awaiting.count))", bundle: .app)) {
                     ForEach(awaiting) { InvitationRow(campaign: $0, today: today) }
                 }
             }
@@ -141,7 +141,7 @@ struct InvitationDetailView: View {
             ReplyForm(campaign: campaign, membership: membership, cachedAt: state.cachedAt, notice: $notice,
                       reload: { notice = nil; await load() },
                       saved: { saved in
-                          notice = String(localized: "Saved. Your reply is \(saved.status.label.lowercased()).")
+                          notice = String(localized: "Saved. Your reply is \(saved.status.label.lowercased()).", bundle: .app)
                           await load()
                           await onChange()
                       })
@@ -273,10 +273,10 @@ private struct ReplyForm: View {
             Text("Your display")
         } footer: {
             Text(showDisplay
-                 ? String(localized: "\(shownFixture.label) · one pack ≈ \(DisplayLayout.unitsPerPack) units")
-                 : open ? String(localized: "Choose “Take part” to plan your display.")
-                 : mine?.status == .invited ? String(localized: "Your store has not replied yet.")
-                 : String(localized: "Your store is not taking part."))
+                 ? String(localized: "\(shownFixture.label) · one pack ≈ \(DisplayLayout.unitsPerPack) units", bundle: .app)
+                 : open ? String(localized: "Choose “Take part” to plan your display.", bundle: .app)
+                 : mine?.status == .invited ? String(localized: "Your store has not replied yet.", bundle: .app)
+                 : String(localized: "Your store is not taking part.", bundle: .app))
         }
     }
 
@@ -356,8 +356,8 @@ private struct ReplyForm: View {
             .disabled(busy || decision == nil || (decision == .accepted && lines.isEmpty))
             .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
             Text(decision == .accepted && lines.isEmpty
-                 ? String(localized: "Add units for at least one product.")
-                 : String(localized: "You can change your reply until \(Format.day(campaign.replyBy))."))
+                 ? String(localized: "Add units for at least one product.", bundle: .app)
+                 : String(localized: "You can change your reply until \(Format.day(campaign.replyBy)).", bundle: .app))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -367,13 +367,13 @@ private struct ReplyForm: View {
         switch error.status {
         case 412:
             // Someone else at the store saved first: show their version instead of overwriting it.
-            Banner(kind: .error, message: error.message, actionTitle: String(localized: "Reload their version")) {
+            Banner(kind: .error, message: error.message, actionTitle: String(localized: "Reload their version", bundle: .app)) {
                 Task { await reload() }
             }
         case 409:
-            Banner(kind: .error, message: error.message, actionTitle: String(localized: "Reload")) { Task { await reload() } }
+            Banner(kind: .error, message: error.message, actionTitle: String(localized: "Reload", bundle: .app)) { Task { await reload() } }
         case nil:
-            Banner(kind: .offline, message: String(localized: "Not sent: no connection. Your reply is still here; save again when you are back online."))
+            Banner(kind: .offline, message: String(localized: "Not sent: no connection. Your reply is still here; save again when you are back online.", bundle: .app))
         default:
             Banner(kind: .error, message: error.message, detail: error.issues.map { "\($0.path): \($0.message)" })
         }
@@ -398,13 +398,13 @@ private struct ReplyForm: View {
 
     private var why: String {
         if !mayReply {
-            return String(localized: "As \(membership.role.label.lowercased()) you can see this invitation; the retailer or a store manager replies.")
+            return String(localized: "As \(membership.role.label.lowercased()) you can see this invitation; the retailer or a store manager replies.", bundle: .app)
         }
         switch campaign.status {
-        case .proposed: return String(localized: "Replies closed on \(Format.day(campaign.replyBy)).")
-        case .confirmed: return String(localized: "The supplier has confirmed this campaign.")
-        case .cancelled: return String(localized: "The supplier has cancelled this campaign.")
-        case .draft: return String(localized: "The supplier has not proposed this campaign yet.")
+        case .proposed: return String(localized: "Replies closed on \(Format.day(campaign.replyBy)).", bundle: .app)
+        case .confirmed: return String(localized: "The supplier has confirmed this campaign.", bundle: .app)
+        case .cancelled: return String(localized: "The supplier has cancelled this campaign.", bundle: .app)
+        case .draft: return String(localized: "The supplier has not proposed this campaign yet.", bundle: .app)
         }
     }
 

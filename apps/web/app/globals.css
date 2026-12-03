@@ -219,3 +219,12 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 .lang-switch button { background: transparent; color: var(--muted); border: 0; border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; box-shadow: none; min-height: 0; }
 .lang-switch button[aria-pressed='true'] { background: var(--brand); color: #fff; }
 .lang-switch button:not([aria-pressed='true']):hover { color: var(--ink, #1d1d1b); background: rgba(0, 0, 0, 0.05); }
+
+/* Phones: the signed-in header wraps onto a second line instead of pushing the language switch
+   and Sign out past the right edge. */
+@media (max-width: 600px) {
+  .top .row { height: auto; min-height: 56px; flex-wrap: wrap; row-gap: 8px; padding-block: 8px; padding-inline: 16px; }
+  .top .lang-switch { margin: 0; }
+  /* Wide tables scroll inside their own box instead of widening the page. */
+  table { display: block; overflow-x: auto; }
+}

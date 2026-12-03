@@ -28,7 +28,7 @@ struct CampaignsView: View {
                             Section {
                                 ForEach(group) { CampaignRow(campaign: $0, showSupplier: false) }
                             } header: {
-                                Text(status == .proposed ? String(localized: "Waiting for stores (\(group.count))") : "\(status.label) (\(group.count))")
+                                Text(status == .proposed ? String(localized: "Waiting for stores (\(group.count))", bundle: .app) : "\(status.label) (\(group.count))")
                             } footer: {
                                 if status == .draft { Text("Invite stores to drafts on the web.") }
                             }
@@ -45,7 +45,7 @@ struct CampaignsView: View {
                 .refreshable { await load() }
             }
             .navigationTitle("Campaigns")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountMenu() } }
+            .toolbar { HomeToolbar() }
             .navigationDestination(for: CampaignSummary.self) { c in
                 CampaignDetailView(campaignId: c.id, title: c.shortTitle, membership: membership, onChange: load)
             }
@@ -141,7 +141,7 @@ struct CampaignDetailView: View {
                 Text(c.shortTitle).font(.title2.weight(.bold))
                 Text(c.supplier.name).font(.subheadline).foregroundStyle(.secondary)
                 Label(Format.period(c.startsOn, c.endsOn), systemImage: "calendar").font(.subheadline).foregroundStyle(.secondary)
-                Label(c.status == .proposed ? Format.replyBy(c.replyBy) : String(localized: "Reply by \(Format.day(c.replyBy))"), systemImage: "clock")
+                Label(c.status == .proposed ? Format.replyBy(c.replyBy) : String(localized: "Reply by \(Format.day(c.replyBy))", bundle: .app), systemImage: "clock")
                     .font(.subheadline).foregroundStyle(.secondary)
                 StatusChip(c.status)
             }
@@ -169,8 +169,8 @@ struct CampaignDetailView: View {
     private func confirmSection(_ c: CampaignDetail) -> some View {
         Section {
             Text(c.replies.accepted > 0
-                 ? String(localized: "Confirm to go ahead with the \(c.replies.accepted) stores that accepted. Stores that have not replied are left out.")
-                 : String(localized: "You can confirm once at least one store has accepted."))
+                 ? String(localized: "Confirm to go ahead with the \(c.replies.accepted) stores that accepted. Stores that have not replied are left out.", bundle: .app)
+                 : String(localized: "You can confirm once at least one store has accepted.", bundle: .app))
                 .font(.subheadline)
             if let error {
                 Banner(kind: error.isOffline ? .offline : .error, message: error.message)
@@ -189,8 +189,8 @@ struct CampaignDetailView: View {
                 Button("Not yet", role: .cancel) {}
             } message: {
                 Text(c.replies.awaiting > 0
-                     ? String(localized: "Stores that accepted go ahead (\(c.replies.accepted)). Stores that have not replied are left out (\(c.replies.awaiting)). Stores can no longer change their replies.")
-                     : String(localized: "Stores that accepted go ahead (\(c.replies.accepted)). Stores can no longer change their replies."))
+                     ? String(localized: "Stores that accepted go ahead (\(c.replies.accepted)). Stores that have not replied are left out (\(c.replies.awaiting)). Stores can no longer change their replies.", bundle: .app)
+                     : String(localized: "Stores that accepted go ahead (\(c.replies.accepted)). Stores can no longer change their replies.", bundle: .app))
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
         }
@@ -223,7 +223,7 @@ struct CampaignDetailView: View {
             }
             .pickerStyle(.segmented)
             if shown.isEmpty {
-                Text(c.participations.isEmpty ? String(localized: "No stores invited yet.") : String(localized: "No stores here.")).foregroundStyle(.secondary)
+                Text(c.participations.isEmpty ? String(localized: "No stores invited yet.", bundle: .app) : String(localized: "No stores here.", bundle: .app)).foregroundStyle(.secondary)
             }
             ForEach(shown) { p in
                 VStack(alignment: .leading, spacing: 3) {
@@ -239,7 +239,7 @@ struct CampaignDetailView: View {
                             StatusChip(p.status)
                         }
                     }
-                    Text([p.region, p.display?.label, p.status == .accepted ? String(localized: "\(Format.units(p.plannedUnits)) units") : nil]
+                    Text([p.region, p.display?.label, p.status == .accepted ? String(localized: "\(Format.units(p.plannedUnits)) units", bundle: .app) : nil]
                         .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -266,7 +266,7 @@ struct CampaignDetailView: View {
         do {
             let updated = try await model.client.confirm(c.id)
             state = .loaded(updated, cachedAt: nil)
-            notice = String(localized: "Confirmed with \(updated.replies.accepted) stores.")
+            notice = String(localized: "Confirmed with \(updated.replies.accepted) stores.", bundle: .app)
             await onChange()
         } catch let e as APIError {
             if !model.handle(e) { error = e }
@@ -290,7 +290,7 @@ struct OverviewView: View {
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
                         if let categories = membership.categories {
-                            Banner(kind: .info, message: String(localized: "Showing campaigns with products in your categories: \(categories.map(Category.name).joined(separator: ", "))."))
+                            Banner(kind: .info, message: String(localized: "Showing campaigns with products in your categories: \(categories.map(Category.name).joined(separator: ", ")).", bundle: .app))
                                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                         }
                         if let cachedAt = state.cachedAt {
@@ -321,7 +321,7 @@ struct OverviewView: View {
                 .refreshable { await load() }
             }
             .navigationTitle("Overview")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountMenu() } }
+            .toolbar { HomeToolbar() }
             .navigationDestination(for: CampaignSummary.self) { c in
                 CampaignDetailView(campaignId: c.id, title: c.shortTitle, membership: membership, onChange: load)
             }

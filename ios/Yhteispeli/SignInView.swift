@@ -46,8 +46,8 @@ struct SignInView: View {
                 case .failed(let error):
                     Section {
                         Banner(kind: error.isOffline ? .offline : .error,
-                               message: error.isOffline ? String(localized: "Can't reach the local API at \(APIClient.defaultBaseURL.absoluteString). Start it with npm run dev.") : error.message,
-                               actionTitle: String(localized: "Try again")) { Task { await load() } }
+                               message: error.isOffline ? String(localized: "Can't reach the local API at \(APIClient.defaultBaseURL.absoluteString). Start it with npm run dev.", bundle: .app) : error.message,
+                               actionTitle: String(localized: "Try again", bundle: .app)) { Task { await load() } }
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
@@ -59,6 +59,7 @@ struct SignInView: View {
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Name, store or region")
             .navigationTitle("Sign in")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar { LanguageToolbarItem() }
             .task { await load() }
             .refreshable { await load() }
         }
@@ -109,7 +110,7 @@ struct SignInView: View {
                 $0.userName.lowercased().contains(query) || $0.organization.lowercased().contains(query)
                     || ($0.region ?? "").lowercased().contains(query) || $0.role.label.lowercased().contains(query)
             }
-            Section(found.isEmpty ? String(localized: "No one matches “\(search)”") : String(localized: "\(found.count) found")) {
+            Section(found.isEmpty ? String(localized: "No one matches “\(search)”", bundle: .app) : String(localized: "\(found.count) found", bundle: .app)) {
                 ForEach(found) { row($0) }
             }
         }
@@ -155,14 +156,14 @@ struct SignInView: View {
 
     static func why(_ user: DevUser, all: DevUsers) -> String? {
         let count = all.users(.store).filter { $0.userId == user.userId }.count
-        if count > 1 { return String(localized: "Works in \(count) stores: switch between them in the app.") }
+        if count > 1 { return String(localized: "Works in \(count) stores: switch between them in the app.", bundle: .app) }
         switch user.role {
-        case .retailer, .manager: return String(localized: "Replies for the store.")
-        case .staff: return String(localized: "Sees invitations, cannot reply.")
-        case .admin: return String(localized: "Full access for the organization.")
-        case .key_account: return String(localized: "Runs campaigns, can confirm.")
-        case .viewer: return String(localized: "Read-only.")
-        case .category_manager: return String(localized: "Sees their categories only.")
+        case .retailer, .manager: return String(localized: "Replies for the store.", bundle: .app)
+        case .staff: return String(localized: "Sees invitations, cannot reply.", bundle: .app)
+        case .admin: return String(localized: "Full access for the organization.", bundle: .app)
+        case .key_account: return String(localized: "Runs campaigns, can confirm.", bundle: .app)
+        case .viewer: return String(localized: "Read-only.", bundle: .app)
+        case .category_manager: return String(localized: "Sees their categories only.", bundle: .app)
         }
     }
 

@@ -1,11 +1,29 @@
 import Foundation
 
-/// The two languages the app speaks. iOS picks one per app (Settings › Yhteispeli › Language);
+/// The two languages the app speaks, switched with FI | EN in the app or in Settings › Yhteispeli › Language;
 /// anything other than Finnish falls back to English.
-enum Lang: String {
+enum Lang: String, CaseIterable {
     case fi, en
 
+    /// The language the app launched in.
     static var current: Lang { Bundle.main.preferredLocalizations.first == "fi" ? .fi : .en }
+
+    /// Keeps the choice for the next launch in the same setting iOS's per-app language writes, so the two never
+    /// disagree and the texts iOS draws itself (Cancel, Search) follow it too.
+    func save() { UserDefaults.standard.set([rawValue], forKey: "AppleLanguages") }
+
+    /// This language's compiled strings. Looking up here, not in Bundle.main, lets a switch apply without a restart.
+    var bundle: Bundle {
+        Bundle.main.path(forResource: rawValue, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
+    }
+
+    /// For SwiftUI's own lookups: Text("…") finds its translation through the environment's locale.
+    var locale: Locale { Locale(identifier: self == .fi ? "fi_FI" : "en_GB") }
+}
+
+extension Bundle {
+    /// Where String(localized:, bundle: .app) looks: the language chosen in the app.
+    static var app: Bundle { Format.language.bundle }
 }
 
 /// Number, money and date formats in the app's language, as on the web (lib/format.ts):
@@ -81,12 +99,12 @@ enum Format {
     }
 
     static func replyBy(_ iso: String, today: String = helsinkiToday()) -> String {
-        guard let days = daysLeft(until: iso, today: today) else { return String(localized: "Reply by \(day(iso))") }
+        guard let days = daysLeft(until: iso, today: today) else { return String(localized: "Reply by \(day(iso))", bundle: .app) }
         switch days {
-        case ..<0: return String(localized: "Replies closed \(day(iso))")
-        case 0: return String(localized: "Reply today")
-        case 1: return String(localized: "Reply by tomorrow")
-        default: return String(localized: "Reply by \(day(iso)) · \(days) days left")
+        case ..<0: return String(localized: "Replies closed \(day(iso))", bundle: .app)
+        case 0: return String(localized: "Reply today", bundle: .app)
+        case 1: return String(localized: "Reply by tomorrow", bundle: .app)
+        default: return String(localized: "Reply by \(day(iso)) · \(days) days left", bundle: .app)
         }
     }
 

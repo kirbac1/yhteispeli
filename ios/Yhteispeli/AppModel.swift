@@ -22,6 +22,16 @@ final class AppModel {
     private static let orgKey = "activeOrganizationId"
     var loader: HTTPLoader = URLSessionLoader()
 
+    /// The app's language. FI | EN changes it at once and for the next launch.
+    private(set) var language: Lang = Format.language
+
+    func setLanguage(_ lang: Lang) {
+        guard lang != language else { return }
+        lang.save()
+        Format.language = lang
+        language = lang
+    }
+
     var active: Membership? { me?.memberships.first { $0.organization.id == activeOrganizationId } }
 
     /// A client for the person and organization as they are now.
@@ -38,7 +48,7 @@ final class AppModel {
             try await loadMe(preferred: activeOrganizationId)
         } catch let error as APIError {
             if error.status == 401 {
-                signOut(notice: String(localized: "Your sign-in has expired. Pick a person again."))
+                signOut(notice: String(localized: "Your sign-in has expired. Pick a person again.", bundle: .app))
             } else {
                 signOut(notice: error.message)
             }
@@ -67,7 +77,7 @@ final class AppModel {
         let me = fetched.value
         guard !me.memberships.isEmpty else {
             throw APIError(status: 403, code: "forbidden",
-                           message: String(localized: "You do not belong to any organization yet. Ask an admin of your organization to add you."))
+                           message: String(localized: "You do not belong to any organization yet. Ask an admin of your organization to add you.", bundle: .app))
         }
         self.me = me
         offlineSince = fetched.cachedAt
@@ -99,7 +109,7 @@ final class AppModel {
     /// Returns true when the error was handled (the screen then shows nothing).
     func handle(_ error: APIError) -> Bool {
         guard error.status == 401 else { return false }
-        signOut(notice: String(localized: "Your sign-in has expired. Pick a person again."))
+        signOut(notice: String(localized: "Your sign-in has expired. Pick a person again.", bundle: .app))
         return true
     }
 }

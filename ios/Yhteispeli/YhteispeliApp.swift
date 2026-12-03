@@ -32,6 +32,9 @@ struct RootView: View {
             }
         }
         .animation(.default, value: model.phase)
+        .environment(\.locale, model.language.locale)
+        // A new language redraws every screen and reloads it, so API messages come back in that language too.
+        .id(model.language)
     }
 
     @ViewBuilder private func home(for membership: Membership) -> some View {
@@ -43,7 +46,15 @@ struct RootView: View {
     }
 }
 
-/// Top-right on every home: who you are, which organization you act for, switching, signing out.
+/// Top-right on every home: FI | EN, then the account menu.
+struct HomeToolbar: ToolbarContent {
+    var body: some ToolbarContent {
+        LanguageToolbarItem()
+        ToolbarItem(placement: .topBarTrailing) { AccountMenu() }
+    }
+}
+
+/// Who you are, which organization you act for, switching, signing out.
 struct AccountMenu: View {
     @Environment(AppModel.self) private var model
 

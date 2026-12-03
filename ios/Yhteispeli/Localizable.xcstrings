@@ -777,6 +777,16 @@
         }
       }
     },
+    "Language" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kieli"
+          }
+        }
+      }
+    },
     "Local sign-in: pick a person to act as." : {
       "localizations" : {
         "fi" : {

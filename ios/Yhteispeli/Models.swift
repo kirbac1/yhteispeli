@@ -8,9 +8,9 @@ enum OrgKind: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .store: return String(localized: "Store", comment: "Organization kind")
-        case .supplier: return String(localized: "Supplier", comment: "Organization kind")
-        case .chain: return String(localized: "Chain office", comment: "Organization kind")
+        case .store: return String(localized: "Store", bundle: .app, comment: "Organization kind")
+        case .supplier: return String(localized: "Supplier", bundle: .app, comment: "Organization kind")
+        case .chain: return String(localized: "Chain office", bundle: .app, comment: "Organization kind")
         }
     }
 }
@@ -19,10 +19,10 @@ enum CampaignStatus: String, Codable, CaseIterable {
     case draft, proposed, confirmed, cancelled
     var label: String {
         switch self {
-        case .draft: return String(localized: "Draft", comment: "Campaign status")
-        case .proposed: return String(localized: "Proposed", comment: "Campaign status")
-        case .confirmed: return String(localized: "Confirmed", comment: "Campaign status")
-        case .cancelled: return String(localized: "Cancelled", comment: "Campaign status")
+        case .draft: return String(localized: "Draft", bundle: .app, comment: "Campaign status")
+        case .proposed: return String(localized: "Proposed", bundle: .app, comment: "Campaign status")
+        case .confirmed: return String(localized: "Confirmed", bundle: .app, comment: "Campaign status")
+        case .cancelled: return String(localized: "Cancelled", bundle: .app, comment: "Campaign status")
         }
     }
 }
@@ -31,9 +31,9 @@ enum ReplyStatus: String, Codable {
     case invited, accepted, declined
     var label: String {
         switch self {
-        case .invited: return String(localized: "Awaiting reply", comment: "A store's reply")
-        case .accepted: return String(localized: "Accepted", comment: "A store's reply")
-        case .declined: return String(localized: "Declined", comment: "A store's reply")
+        case .invited: return String(localized: "Awaiting reply", bundle: .app, comment: "A store's reply")
+        case .accepted: return String(localized: "Accepted", bundle: .app, comment: "A store's reply")
+        case .declined: return String(localized: "Declined", bundle: .app, comment: "A store's reply")
         }
     }
 }
@@ -43,9 +43,9 @@ enum Display: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .shelf: return String(localized: "Shelf", comment: "Display type")
-        case .end_cap: return String(localized: "End cap", comment: "Display type")
-        case .floor_stand: return String(localized: "Floor stand", comment: "Display type")
+        case .shelf: return String(localized: "Shelf", bundle: .app, comment: "Display type")
+        case .end_cap: return String(localized: "End cap", bundle: .app, comment: "Display type")
+        case .floor_stand: return String(localized: "Floor stand", bundle: .app, comment: "Display type")
         }
     }
     var symbol: String {
@@ -61,13 +61,13 @@ enum Role: String, Codable {
     case admin, key_account, viewer, retailer, manager, staff, category_manager
     var label: String {
         switch self {
-        case .admin: return String(localized: "Admin", comment: "Role")
-        case .key_account: return String(localized: "Key account manager", comment: "Role")
-        case .viewer: return String(localized: "Viewer", comment: "Role")
-        case .retailer: return String(localized: "Retailer (kauppias)", comment: "Role")
-        case .manager: return String(localized: "Store manager", comment: "Role")
-        case .staff: return String(localized: "Staff", comment: "Role")
-        case .category_manager: return String(localized: "Category manager", comment: "Role")
+        case .admin: return String(localized: "Admin", bundle: .app, comment: "Role")
+        case .key_account: return String(localized: "Key account manager", bundle: .app, comment: "Role")
+        case .viewer: return String(localized: "Viewer", bundle: .app, comment: "Role")
+        case .retailer: return String(localized: "Retailer (kauppias)", bundle: .app, comment: "Role")
+        case .manager: return String(localized: "Store manager", bundle: .app, comment: "Role")
+        case .staff: return String(localized: "Staff", bundle: .app, comment: "Role")
+        case .category_manager: return String(localized: "Category manager", bundle: .app, comment: "Role")
         }
     }
 }
@@ -76,12 +76,12 @@ enum Role: String, Codable {
 enum Category {
     static func name(_ key: String) -> String {
         switch key {
-        case "dairy": return String(localized: "dairy", comment: "Product category")
-        case "bakery": return String(localized: "bakery", comment: "Product category")
-        case "drinks": return String(localized: "drinks", comment: "Product category")
-        case "snacks": return String(localized: "snacks", comment: "Product category")
-        case "frozen": return String(localized: "frozen", comment: "Product category")
-        case "produce": return String(localized: "produce", comment: "Product category")
+        case "dairy": return String(localized: "dairy", bundle: .app, comment: "Product category")
+        case "bakery": return String(localized: "bakery", bundle: .app, comment: "Product category")
+        case "drinks": return String(localized: "drinks", bundle: .app, comment: "Product category")
+        case "snacks": return String(localized: "snacks", bundle: .app, comment: "Product category")
+        case "frozen": return String(localized: "frozen", bundle: .app, comment: "Product category")
+        case "produce": return String(localized: "produce", bundle: .app, comment: "Product category")
         default: return key
         }
     }

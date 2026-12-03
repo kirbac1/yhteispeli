@@ -185,7 +185,7 @@ struct Banner: View {
 struct OfflineBanner: View {
     let cachedAt: Date
     var body: some View {
-        Banner(kind: .offline, message: String(localized: "Offline: showing what was loaded \(Format.time(cachedAt)). Pull down to try again."))
+        Banner(kind: .offline, message: String(localized: "Offline: showing what was loaded \(Format.time(cachedAt)). Pull down to try again.", bundle: .app))
     }
 }
 
@@ -213,6 +213,31 @@ struct LoadableView<T, Content: View>: View {
             }
         case .loaded(let value, _):
             content(value)
+        }
+    }
+}
+
+/// FI | EN, as on the web: switches the app's language at once and keeps it for the next launch.
+struct LanguageSwitch: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Picker("Language", selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
+            ForEach(Lang.allCases, id: \.self) { Text(verbatim: $0.rawValue.uppercased()).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+    }
+}
+
+/// FI | EN at the top right of a screen.
+struct LanguageToolbarItem: ToolbarContent {
+    var body: some ToolbarContent {
+        if #available(iOS 26, *) {
+            // The segmented control draws its own capsule; the bar's glass behind it would draw a second one.
+            ToolbarItem(placement: .topBarTrailing) { LanguageSwitch() }.sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarTrailing) { LanguageSwitch() }
         }
     }
 }

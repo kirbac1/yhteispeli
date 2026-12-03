@@ -15,7 +15,7 @@ struct APIError: Error, Equatable, Identifiable {
 
     static func offline(_ detail: String? = nil) -> APIError {
         APIError(status: nil, code: "offline",
-                 message: detail ?? String(localized: "Can't reach Yhteispeli. Check your connection and try again."))
+                 message: detail ?? String(localized: "Can't reach Yhteispeli. Check your connection and try again.", bundle: .app))
     }
 }
 
@@ -160,7 +160,7 @@ struct APIClient {
             return APIError(status: status, code: body.error, message: body.message, issues: body.issues ?? [])
         }
         return APIError(status: status, code: "unavailable",
-                        message: String(localized: "The server answered \(status). Is the API running (npm run dev)?"))
+                        message: String(localized: "The server answered \(status). Is the API running (npm run dev)?", bundle: .app))
     }
 
     private func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
@@ -168,7 +168,7 @@ struct APIClient {
             return try JSONDecoder().decode(type, from: data)
         } catch {
             throw APIError(status: 200, code: "unexpected_response",
-                           message: String(localized: "The server's answer was not what this version of the app expects. Update the app."))
+                           message: String(localized: "The server's answer was not what this version of the app expects. Update the app.", bundle: .app))
         }
     }
 }

@@ -39,10 +39,48 @@ final class FormatTests: XCTestCase {
     }
 
     func testReplyByCountsHelsinkiDays() {
+        XCTAssertEqual(Format.daysLeft(until: "2026-12-03", today: "2026-12-03"), 0)
         XCTAssertEqual(Format.daysLeft(until: "2026-12-08", today: "2026-12-03"), 5)
-        XCTAssertEqual(Format.replyBy("2026-12-08", today: "2026-12-08"), "Reply today")
-        XCTAssertEqual(Format.replyBy("2026-12-08", today: "2026-12-07"), "Reply by tomorrow")
-        XCTAssertEqual(Format.replyBy("2026-12-08", today: "2026-12-09"), "Replies closed 8.12.2026")
+        XCTAssertEqual(Format.replyBy("2026-12-08", today: "2026-12-08"), "Vastaa tänään")
+        XCTAssertEqual(Format.replyBy("2026-12-08", today: "2026-12-07"), "Vastaa viimeistään huomenna")
+        XCTAssertEqual(Format.replyBy("2026-12-08", today: "2026-12-09"), "Vastausaika päättyi 8.12.2026")
+        XCTAssertEqual(Format.replyBy("2026-12-08", today: "2026-12-03"), "Vastaa viimeistään 8.12.2026 · 5 päivää jäljellä")
+        XCTAssertEqual(Format.replyBy("not-a-day"), "Vastaa viimeistään not-a-day")
+    }
+
+    func testSwitchingLanguageChangesTextsAndFormatsWithoutARestart() {
+        // FI | EN only sets Format.language; texts built in code look up through Bundle.app.
+        XCTAssertEqual(OrgKind.store.title, "Kauppa")
+        XCTAssertEqual(Category.name("dairy"), "meijeri")
+        Format.language = .en
+        XCTAssertEqual(OrgKind.store.title, "Store")
+        XCTAssertEqual(Category.name("dairy"), "dairy")
+        XCTAssertEqual(Format.replyBy("2026-12-08", today: "2026-12-09"), "Replies closed 8 Dec 2026")
+        XCTAssertEqual(Format.replyBy("2026-12-08", today: "2026-12-03"), "Reply by 8 Dec 2026 · 5 days left")
+    }
+
+    func testEachLanguageHasItsOwnStringsInTheApp() {
+        // Both lproj folders must ship: a missing one falls back to Bundle.main, which is the launch language.
+        XCTAssertNotEqual(Lang.fi.bundle, Bundle.main)
+        XCTAssertNotEqual(Lang.en.bundle, Bundle.main)
+        XCTAssertEqual(String(localized: "Sign out", bundle: Lang.fi.bundle), "Kirjaudu ulos")
+        XCTAssertEqual(String(localized: "Sign out", bundle: Lang.en.bundle), "Sign out")
+        XCTAssertEqual(Lang.fi.locale.language.languageCode, .finnish)
+        XCTAssertEqual(Lang.en.locale.language.languageCode, .english)
+    }
+
+    func testTheChoiceIsKeptAsTheAppsOwnLanguage() {
+        // Read the app's own domain: the test scheme's language arrives as a launch argument, which outranks it.
+        let defaults = UserDefaults.standard
+        let saved = { defaults.persistentDomain(forName: Bundle.main.bundleIdentifier!)?["AppleLanguages"] as? [String] }
+        let before = saved()
+        defer {
+            if let before { defaults.set(before, forKey: "AppleLanguages") } else { defaults.removeObject(forKey: "AppleLanguages") }
+        }
+        Lang.fi.save()
+        XCTAssertEqual(saved(), ["fi"])
+        Lang.en.save()
+        XCTAssertEqual(saved(), ["en"])
     }
 
     func testHelsinkiTodayIsNotTheUTCDay() {
