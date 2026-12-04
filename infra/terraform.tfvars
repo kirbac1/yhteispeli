@@ -22,3 +22,8 @@ postgres_location = "denmarkeast"
 # Key Vault secret references and Container Apps Jobs; flip to false on a standard/enterprise subscription.
 container_apps_location = "germanywestcentral"
 express_environment     = true
+
+# Keep one replica of the API and web app warm: a cold start took 32 s, too slow for people
+# opening the demo or the iOS app (TestFlight) for the first time. Costs roughly 5-10 EUR a
+# month per app; set 0 to scale to zero again.
+min_replicas = 1
