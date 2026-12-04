@@ -161,8 +161,8 @@
   <text x="876" y="603" class="sans box-sub">appi- + log-yhteispeli</text>
   <text x="876" y="623" class="sans box-meta">OpenTelemetry: HTTP, pg, bus</text>
   <text x="876" y="639" class="sans box-meta">Search a trace by x-trace-id</text>
-  <text x="876" y="655" class="sans box-meta">Alerts: errors, latency, busy,</text>
-  <text x="876" y="671" class="sans box-meta">/system test, restarts</text>
+  <text x="876" y="655" class="sans box-meta">Opt-in alerts: errors, latency,</text>
+  <text x="876" y="671" class="sans box-meta">busy, /system test, restarts</text>
   <g filter="url(#shadow)"><rect x="1100" y="100" width="260" height="140" rx="10" fill="#fcfcfd" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/></g>
   <text x="1116" y="124" class="sans box-title">Microsoft Entra ID</text>
   <text x="1116" y="143" class="sans box-sub">Built; the demo uses dev sign-in</text>
