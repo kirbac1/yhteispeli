@@ -180,10 +180,32 @@ resource "azurerm_user_assigned_identity" "deploy" {
 # workflows running for main (the deploy, including workflow_run and workflow_dispatch on
 # main) and pull requests (terraform plan for infra changes). Pull requests from forks get
 # no OIDC token at all.
+#
+# A repository names itself in the subject either by name ("repo:owner/name:…") or, with
+# immutable subjects on (the default for new repositories), by name and numeric ID
+# ("repo:owner@123/name@456:…"), which a deleted and recreated repository cannot match.
+# Both forms are trusted, so switching that setting cannot lock the deploy out.
+data "github_repository" "deploy" {
+  full_name = var.github_repository
+}
+
+data "github_user" "owner" {
+  username = split("/", var.github_repository)[0]
+}
+
 locals {
+  github_immutable_repository = format(
+    "%s@%s/%s@%s",
+    data.github_user.owner.login,
+    data.github_user.owner.id,
+    data.github_repository.deploy.name,
+    data.github_repository.deploy.repo_id,
+  )
   github_subjects = {
-    main         = "repo:${var.github_repository}:ref:refs/heads/main"
-    pull-request = "repo:${var.github_repository}:pull_request"
+    main                   = "repo:${var.github_repository}:ref:refs/heads/main"
+    pull-request           = "repo:${var.github_repository}:pull_request"
+    main-immutable         = "repo:${local.github_immutable_repository}:ref:refs/heads/main"
+    pull-request-immutable = "repo:${local.github_immutable_repository}:pull_request"
   }
   deploy_principal_id = azurerm_user_assigned_identity.deploy.principal_id
 }
