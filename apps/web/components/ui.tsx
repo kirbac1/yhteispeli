@@ -48,7 +48,8 @@ export function Shell({ kind, children }: { kind?: OrgKind; children: ReactNode 
     <>
       <header className="top">
         <div className="wrap row">
-          <Link href={home[org.kind]}>
+          {/* The logo leads to the landing page, as on any site; the role's own page is the first nav link. */}
+          <Link href="/">
             <Brand />
           </Link>
           <nav>
