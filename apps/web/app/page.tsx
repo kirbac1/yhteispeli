@@ -63,7 +63,7 @@ const roadmapStates: ('done' | 'next' | 'later')[] = ['done', 'done', 'done', 'n
 // The diagrams are copied from docs/ into public/docs/ before every build (scripts/copy-docs.mjs),
 // so the page always shows what the docs hold. The sizes only reserve space while they load.
 const diagrams = [
-  { name: 'architecture', width: 1400, height: 940 },
+  { name: 'architecture', width: 1400, height: 800 },
   { name: 'workflow', width: 1440, height: 860 },
 ] as const;
 
