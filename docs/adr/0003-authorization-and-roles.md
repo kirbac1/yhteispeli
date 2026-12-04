@@ -9,7 +9,7 @@ Three kinds of organization use the service: suppliers, stores and the chain off
 
 ## Decision
 
-- **A token only says who is calling.** A `TokenVerifier` turns it into a user id. Today a dev stub signs HS256 tokens; step 2 verifies Entra ID tokens instead. The stub is refused in production unless `PUBLIC_DEMO=1` marks a deliberate demo with made-up data.
+- **A token only says who is calling.** A `TokenVerifier` turns it into a user id. A dev stub signs HS256 tokens for local use and the public demo; `entraTokens` verifies Microsoft Entra ID tokens (RS256, keys from JWKS) when `ENTRA_TENANT_ID` and `ENTRA_CLIENT_ID` are set. The stub is refused in production unless `PUBLIC_DEMO=1` marks a deliberate demo with made-up data.
 - **Memberships are ours.** `memberships` holds one role per person per organization. What each role may do is defined in code (`roles` in `packages/contracts`).
 - **The API enforces.** The web app reads permissions from `/me` only to hide what a person cannot do.
 - **The caller picks the organization** with `X-Organization-Id`. It can be left out by someone with one membership.

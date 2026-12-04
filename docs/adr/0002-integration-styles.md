@@ -1,11 +1,11 @@
 # 0002. One integration style per need
 
-- Status: accepted. The transactional outbox, Azure Service Bus relay, idempotent ordering consumer, dead-letter ledger and replay are built (`apps/api/src/messaging.ts`, `apps/api/src/worker.ts`). Product delta pull and dbt sales ELT remain planned.
+- Status: accepted. The transactional outbox, Azure Service Bus relay, idempotent ordering consumer, dead-letter ledger and replay are built (`apps/api/src/messaging.ts`, `apps/api/src/worker.ts`). dbt report models over the app's own tables are built (`analytics/`). The product delta pull and the point-of-sale sales load remain planned.
 - Date: 2026-12-03
 
 ## Context
 
-The service will exchange data with systems it does not own. They differ in how fresh the data must be, how much there is and what a failure costs. Today products come from the seed script, and confirming a campaign only changes its status in our database.
+The service will exchange data with systems it does not own. They differ in how fresh the data must be, how much there is and what a failure costs. Products still come from the seed script.
 
 ## Decision
 
@@ -17,7 +17,7 @@ The service will exchange data with systems it does not own. They differ in how 
 | Point-of-sale sales → us | Batch files, loaded and then transformed with dbt (ELT), step 3 | Large volumes, used for analysis, not needed to the second. Files can be loaded again. |
 | Notifications | A second subscriber on the same topic | The code that confirms a campaign does not change when a listener is added. |
 
-How the ordering path will work:
+How the ordering path works:
 
 1. Confirming writes the new status and an outbox row in one transaction.
 2. The worker publishes outbox rows to the topic and marks them sent.

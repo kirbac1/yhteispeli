@@ -15,6 +15,9 @@
 infra
 ios
 docs
+# ...except the diagrams the web app's landing page shows.
+!docs/architecture.svg
+!docs/workflow.svg
 **/*.md
 docker-compose.yml
 apps/api/test

@@ -161,3 +161,6 @@ In the public demo (`PUBLIC_DEMO=1`), ordering dispatches go to a deterministic 
 - [0004 Concurrency](docs/adr/0004-concurrency.md)
 - [0005 SQL and contracts](docs/adr/0005-sql-and-contracts.md)
 - [0006 Azure Container Apps instead of AKS](docs/adr/0006-azure-container-apps.md)
+- [0007 Lists are searched, filtered and paged on the server](docs/adr/0007-server-side-lists.md)
+
+Diagrams: [architecture](docs/architecture.svg) and [workflow](docs/workflow.svg). The web app's landing page shows both, with the decisions, under About the project.

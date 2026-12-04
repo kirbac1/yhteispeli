@@ -32,7 +32,7 @@
 
   <!-- Header -->
   <text x="44" y="48" class="sans title">Yhteispeli — Application &amp; Integration Workflow</text>
-  <text x="44" y="72" class="sans subtitle">From campaign draft to store 3D display replies, transactional outbox, Azure Service Bus ordering, and chain oversight</text>
+  <text x="44" y="72" class="sans subtitle">From campaign draft to store display replies, transactional outbox, Azure Service Bus ordering, and chain oversight</text>
 
   <!-- State Machine Bar (Top Right) -->
   <g transform="translate(860, 28)">
@@ -110,10 +110,10 @@
   </g>
   <circle cx="570" cy="338" r="12" fill="#0d9488"/>
   <text x="570" y="342" text-anchor="middle" class="sans step-num">3</text>
-  <text x="590" y="343" class="sans card-title">Plan Display in 3D &amp; Save Reply (Parallel per Store)</text>
+  <text x="590" y="343" class="sans card-title">Plan the Display &amp; Save Reply (Parallel per Store)</text>
   <text x="562" y="366" class="mono card-api">PUT /campaigns/:id/participations/:storeId   If-Match: "1"</text>
   <text x="562" y="388" class="sans card-text">• Store sees ONLY its own invitation &amp; reply (other stores' plans are isolated)</text>
-  <text x="562" y="405" class="sans card-text">• Picks shelf / end_cap / floor_stand + units (live SVG / SceneKit preview)</text>
+  <text x="562" y="405" class="sans card-text">• Picks shelf / end_cap / floor_stand + units (live SVG / SwiftUI preview)</text>
   <text x="562" y="422" class="sans card-text">• Takes campaign FOR SHARE (parallel across stores); stale version → 412</text>
   <text x="562" y="439" class="sans card-text">• Increments version, returns new ETag, writes participation_lines + audit_log</text>
 

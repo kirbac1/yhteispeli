@@ -6,3 +6,6 @@ next-env.d.ts
 coverage/
 .DS_Store
 .claude/
+
+# Copied from docs/ by apps/web/scripts/copy-docs.mjs before every build.
+apps/web/public/docs/

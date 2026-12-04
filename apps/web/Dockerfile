@@ -16,6 +16,8 @@ RUN npm ci --workspace @yhteispeli/web --no-audit --no-fund
 COPY tsconfig.base.json ./
 COPY packages/contracts ./packages/contracts
 COPY apps/web ./apps/web
+# The landing page shows these diagrams; the build copies them into public/docs/.
+COPY docs/architecture.svg docs/workflow.svg ./docs/
 RUN npm run build --workspace @yhteispeli/web \
  && test -f apps/web/.next/standalone/apps/web/server.js \
  || { echo "No standalone server: set output: 'standalone' in apps/web/next.config.ts" >&2; exit 1; }

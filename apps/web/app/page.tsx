@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { DevUsers, OrgKind } from '@yhteispeli/contracts';
 import type { Model } from '../components/display-scene';
 import { Brand, DisplayScene, ErrorNote, Load } from '../components/ui';
@@ -59,6 +59,25 @@ function stackGroups(t: Messages): { title: string; items: string[]; next?: bool
 }
 
 const roadmapStates: ('done' | 'next' | 'later')[] = ['done', 'done', 'done', 'next'];
+
+// The diagrams are copied from docs/ into public/docs/ before every build (scripts/copy-docs.mjs),
+// so the page always shows what the docs hold. The sizes only reserve space while they load.
+const diagrams = [
+  { name: 'architecture', width: 1400, height: 940 },
+  { name: 'workflow', width: 1440, height: 860 },
+] as const;
+
+// In the order of the decision records in messages (landing.adrs).
+const repo = 'https://github.com/kirbac1/yhteispeli';
+const adrFiles = [
+  '0001-modular-monolith.md',
+  '0002-integration-styles.md',
+  '0003-authorization-and-roles.md',
+  '0004-concurrency.md',
+  '0005-sql-and-contracts.md',
+  '0006-azure-container-apps.md',
+  '0007-server-side-lists.md',
+];
 
 export default function Landing() {
   const router = useRouter();
@@ -224,6 +243,41 @@ export default function Landing() {
               ))}
             </ol>
           </article>
+          {diagrams.map(({ name, width, height }, i) => (
+            <Fragment key={name}>
+              <article className="card diagram">
+                <h3>{t.landing.diagrams[name].title}</h3>
+                <p className="lede">{t.landing.diagrams[name].note}</p>
+                <a className="shot" href={`/docs/${name}.svg`} target="_blank" rel="noopener">
+                  <img src={`/docs/${name}.svg`} alt={t.landing.diagrams[name].alt} width={width} height={height} loading="lazy" />
+                </a>
+                <a className="open" href={`/docs/${name}.svg`} target="_blank" rel="noopener">
+                  {t.landing.openFull} ↗
+                </a>
+              </article>
+              {/* Beside both diagrams: the decisions behind them. */}
+              {i === 0 ? (
+                <article className="card decisions">
+                  <h3>{t.landing.decisions}</h3>
+                  <p className="lede">{t.landing.decisionsNote}</p>
+                  <ol className="adrs">
+                    {t.landing.adrs.map(([title, text], j) => (
+                      <li key={adrFiles[j]}>
+                        <a href={`${repo}/blob/main/docs/adr/${adrFiles[j]}`} target="_blank" rel="noopener">
+                          <span className="num">{adrFiles[j].slice(0, 4)}</span>
+                          <b>{title}</b>
+                        </a>
+                        <span>{text}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <a className="open" href={`${repo}/tree/main/docs/adr`} target="_blank" rel="noopener">
+                    {t.landing.allDecisions} ↗
+                  </a>
+                </article>
+              ) : null}
+            </Fragment>
+          ))}
         </div>
       </section>
 

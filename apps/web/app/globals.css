@@ -213,10 +213,27 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 .roadmap li.next::before { border-color: var(--brand); }
 .roadmap b { display: block; }
 .roadmap span { color: var(--muted); font-size: 0.88rem; }
+/* About: two diagrams two columns wide, the decision records beside them across both rows. */
+.showcase .diagram { grid-column: span 2; display: flex; flex-direction: column; }
+.showcase .decisions { grid-row: span 2; display: flex; flex-direction: column; }
+.showcase .lede { margin: -6px 0 14px; color: var(--muted); font-size: 0.92rem; }
+.diagram .shot { display: block; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #f8fafc; }
+.diagram .shot:hover { border-color: var(--brand); }
+.diagram img { display: block; width: 100%; height: auto; }
+.showcase .open { margin-top: 12px; font-size: 0.88rem; font-weight: 600; align-self: flex-start; }
+.decisions .open { margin-top: auto; padding-top: 12px; }
+.adrs { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.adrs li { display: grid; gap: 3px; }
+.adrs a { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: baseline; color: var(--ink); }
+.adrs .num { font: 700 0.72rem ui-monospace, Menlo, monospace; color: var(--brand-dark); background: var(--brand-tint); border-radius: 6px; padding: 2px 6px; }
+.adrs li > span { color: var(--muted); font-size: 0.88rem; padding-left: 52px; }
 .footer { margin-block: 48px 32px; color: var(--muted); font-size: 0.85rem; display: flex; gap: 16px; flex-wrap: wrap; }
 
 @media (max-width: 900px) {
   .hero, .split, .showcase, .roles { grid-template-columns: 1fr; }
+  .showcase .diagram, .showcase .decisions { grid-column: auto; grid-row: auto; }
+  .showcase .decisions { order: 1; }
+  .adrs li > span { padding-left: 0; }
   .hero h1 { font-size: 2.4rem; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .fields { grid-template-columns: 1fr 1fr; }
