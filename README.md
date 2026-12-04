@@ -71,6 +71,12 @@ Four things worth trying:
 3. **Category scope.** The chain admin sees "spring week" and "weekend offer". The category manager sees only "spring week".
 4. **Last admin.** As Helmi Hämäläinen, open **People** and change your own role. It is refused: the store would have no one to manage its people.
 
+Or run an on-demand live traffic walkthrough (creates its own isolated campaign, triggers `412` same-store collisions + reloads, fires `POST /confirm` mid-wave for `409` races, watches async outbox → Service Bus dispatches finish with `0` torn totals, and prints a ready-to-paste Application Insights KQL query for the exact `x-trace-id`):
+
+```bash
+npm run demo:traffic -w @yhteispeli/api -- --url http://127.0.0.1:3000/api
+```
+
 ## Architecture
 
 ### Technical Architecture & Concurrency Control

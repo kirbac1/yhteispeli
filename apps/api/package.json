@@ -10,6 +10,7 @@
     "seed": "tsx --env-file=../../.env.development src/seed.ts",
     "test": "vitest run",
     "bench": "tsx bench/deadline-rush.ts",
+    "demo:traffic": "tsx bench/live-demo.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
