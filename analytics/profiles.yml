@@ -1,0 +1,17 @@
+# Connection details come from the environment; run.py fills them from DATABASE_URL,
+# so dbt uses the same database setting as the API (local Postgres, or Azure in the job).
+yhteispeli:
+  target: default
+  outputs:
+    default:
+      type: postgres
+      host: "{{ env_var('DBT_HOST') }}"
+      port: "{{ env_var('DBT_PORT') | int }}"
+      user: "{{ env_var('DBT_USER') }}"
+      password: "{{ env_var('DBT_PASSWORD') }}"
+      dbname: "{{ env_var('DBT_DBNAME') }}"
+      # Azure Database for PostgreSQL requires TLS; the local docker Postgres has none.
+      sslmode: "{{ env_var('DBT_SSLMODE') }}"
+      # Reports go to their own schemas (analytics_staging, analytics_marts), never public.
+      schema: analytics
+      threads: 4

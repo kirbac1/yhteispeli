@@ -112,3 +112,15 @@ variable "express_environment" {
   EOT
   default     = false
 }
+
+variable "analytics_image_tag" {
+  type        = string
+  description = "Tag of yhteispeli-analytics (dbt) in the registry. Empty leaves the nightly reporting job out."
+  default     = ""
+}
+
+variable "analytics_cron" {
+  type        = string
+  description = "When dbt rebuilds the reporting tables, as cron in UTC: after the demo reset at 01:00."
+  default     = "30 1 * * *"
+}

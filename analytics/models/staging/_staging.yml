@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: stg_stores
+    columns:
+      - name: store_id
+        data_tests: [unique, not_null]
+      - name: region
+        data_tests: [not_null]
+  - name: stg_suppliers
+    columns:
+      - name: supplier_id
+        data_tests: [unique, not_null]
+  - name: stg_products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: supplier_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_suppliers'), field: supplier_id}}
+  - name: stg_campaigns
+    columns:
+      - name: campaign_id
+        data_tests: [unique, not_null]
+      - name: campaign_status
+        data_tests:
+          - accepted_values: {arguments: {values: [draft, proposed, confirmed, cancelled]}}
+  - name: stg_participations
+    columns:
+      - name: reply_status
+        data_tests:
+          - accepted_values: {arguments: {values: [invited, accepted, declined]}}
+      - name: store_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_stores'), field: store_id}}
+  - name: stg_participation_lines
+    columns:
+      - name: planned_units
+        data_tests: [not_null]

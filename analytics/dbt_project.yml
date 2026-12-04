@@ -1,0 +1,21 @@
+# The reporting layer: dbt turns the app's tables into tables people can report on.
+# Raw (the app's own tables, untouched) -> staging (renamed, typed, euros) -> marts (reports).
+name: yhteispeli
+version: "1.0.0"
+profile: yhteispeli
+config-version: 2
+
+model-paths: [models]
+test-paths: [tests]
+clean-targets: [target, logs]
+
+models:
+  yhteispeli:
+    # Staging is views: always current, no storage, and only the marts read them.
+    staging:
+      +materialized: view
+      +schema: staging
+    # Marts are tables, rebuilt each run, so reports stay fast however big the app gets.
+    marts:
+      +materialized: table
+      +schema: marts

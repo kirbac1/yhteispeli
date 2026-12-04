@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: fct_planned_lines
+    description: One row per product a store plans to sell in a campaign.
+    columns:
+      - name: planned_units
+        data_tests: [not_null]
+      - name: region
+        data_tests: [not_null]
+  - name: rpt_units_by_region
+    description: Planned units, support and promotion sales per region, category and month.
+    columns:
+      - name: region
+        data_tests: [not_null]
+      - name: planned_units
+        data_tests: [not_null]
+  - name: rpt_supplier_campaigns
+    description: Store replies and support cost per campaign, for suppliers.
+    columns:
+      - name: campaign_id
+        data_tests: [unique, not_null]

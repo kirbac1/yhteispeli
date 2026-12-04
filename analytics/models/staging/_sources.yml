@@ -1,0 +1,13 @@
+version: 2
+
+# The app's own tables, read as they are. dbt never writes to them.
+sources:
+  - name: app
+    schema: public
+    tables:
+      - name: organizations
+      - name: products
+      - name: campaigns
+      - name: campaign_products
+      - name: participations
+      - name: participation_lines

@@ -424,3 +424,57 @@ resource "azurerm_container_app_job" "demo_reset" {
   tags       = local.tags
   depends_on = [time_sleep.rbac]
 }
+
+# Nightly reporting: dbt rebuilds the analytics_* schemas from the app's tables and tests
+# them ("dbt build"). A failed data test fails the job, which shows in Log Analytics.
+# Off until an analytics image is pushed and its tag set; needs a non-Express environment.
+resource "azurerm_container_app_job" "analytics" {
+  count = var.analytics_image_tag != "" && !var.express_environment ? 1 : 0
+
+  name                         = "caj-yhteispeli-analytics"
+  location                     = local.container_apps_location
+  resource_group_name          = local.rg
+  container_app_environment_id = azurerm_container_app_environment.main.id
+  workload_profile_name        = "Consumption"
+  replica_timeout_in_seconds   = 1800
+  replica_retry_limit          = 1
+
+  schedule_trigger_config {
+    cron_expression          = var.analytics_cron
+    parallelism              = 1
+    replica_completion_count = 1
+  }
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [local.identity]
+  }
+
+  registry {
+    server   = local.acr_server
+    identity = local.identity
+  }
+
+  secret {
+    name                = "database-url"
+    key_vault_secret_id = azurerm_key_vault_secret.database_url.versionless_id
+    identity            = local.identity
+  }
+
+  template {
+    container {
+      name   = "dbt"
+      image  = "${local.acr_server}/yhteispeli-analytics:${var.analytics_image_tag}"
+      cpu    = 0.5
+      memory = "1Gi"
+
+      env {
+        name        = "DATABASE_URL"
+        secret_name = "database-url"
+      }
+    }
+  }
+
+  tags       = local.tags
+  depends_on = [time_sleep.rbac]
+}
