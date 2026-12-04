@@ -79,6 +79,11 @@ function rng(seed: number) {
   };
 }
 
+/** Whether anyone has data here: a deploy seeds only an empty database, never over real use. */
+export async function hasData(db: Db) {
+  return (await db.selectFrom('organizations').select('id').limit(1).executeTakeFirst()) !== undefined;
+}
+
 export async function resetData(db: Db) {
   await sql`truncate dead_letter_messages, order_dispatches, processed_messages, outbox_events, audit_log, participation_lines, participations, campaign_products, campaigns, products, memberships, users, organizations restart identity cascade`.execute(db);
 }
@@ -349,14 +354,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const db = createDb(url);
   try {
-    await resetData(db);
-    // About the chain's real scale: some 1,000 stores and tens of thousands of suppliers.
-    const options = { suppliers: 39_000, stores: 1_000, campaigns: 2_000, today: helsinkiDate(new Date()), demoCampaigns: true };
-    const result = await seed(db, options);
-    console.log(
-      `seeded 1 chain office, ${result.suppliers.length} suppliers, ${result.stores.length} stores, their people, ` +
-        `the demo campaigns and ${options.campaigns} more`,
-    );
+    // --if-empty: the deploy's first run fills a new database and later runs leave it alone.
+    if (process.argv.includes('--if-empty') && (await hasData(db))) {
+      console.log('The database already has data; left as it is.');
+    } else {
+      await resetData(db);
+      // About the chain's real scale: some 1,000 stores and tens of thousands of suppliers.
+      const options = { suppliers: 39_000, stores: 1_000, campaigns: 2_000, today: helsinkiDate(new Date()), demoCampaigns: true };
+      const result = await seed(db, options);
+      console.log(
+        `seeded 1 chain office, ${result.suppliers.length} suppliers, ${result.stores.length} stores, their people, ` +
+          `the demo campaigns and ${options.campaigns} more`,
+      );
+    }
   } catch (error) {
     console.error(`Seeding failed: ${(error as Error).message}`);
     console.error('Is Postgres running ("npm run db:up") and migrated ("npm run db:migrate")?');

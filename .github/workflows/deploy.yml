@@ -201,6 +201,8 @@ jobs:
             echo "resource_group=$(terraform output -raw resource_group_name)"
             echo "migrate_job=$(terraform output -raw migrate_job_name)"
             echo "demo_reset_job=$(terraform output -raw demo_reset_job_name)"
+            echo "postgres_server=$(terraform output -raw postgres_server)"
+            echo "key_vault=$(terraform output -raw key_vault_name)"
           } >> "$GITHUB_OUTPUT"
 
       # After the apply, so the job runs the image just built. The new API revision may
@@ -213,6 +215,48 @@ jobs:
       - name: Reset the demo data
         if: inputs.reset_demo_data && steps.tf.outputs.demo_reset_job != ''
         run: infra/scripts/run-job.sh "${{ steps.tf.outputs.resource_group }}" "${{ steps.tf.outputs.demo_reset_job }}"
+
+      # Express environments have no Container Apps jobs (express_environment in infra/), so
+      # this runner does their work with the image just built: migrate, then fill the database
+      # with the demo data if it is empty (the first deploy) or when asked to reset it.
+      # A firewall rule for the runner's own address is open only for these steps.
+      - name: Open the database to this runner
+        id: db_open
+        if: steps.tf.outputs.migrate_job == ''
+        env:
+          RESOURCE_GROUP: ${{ steps.tf.outputs.resource_group }}
+          POSTGRES_SERVER: ${{ steps.tf.outputs.postgres_server }}
+        run: |
+          ip=$(curl --fail --silent --show-error --max-time 15 https://api.ipify.org)
+          az postgres flexible-server firewall-rule create --resource-group "$RESOURCE_GROUP" \
+            --name "${POSTGRES_SERVER%%.*}" --rule-name "github-run-$GITHUB_RUN_ID" \
+            --start-ip-address "$ip" --end-ip-address "$ip" --output none
+
+      - name: Migrate the database and seed an empty one (Express environment)
+        if: steps.db_open.outcome == 'success'
+        env:
+          KEY_VAULT: ${{ steps.tf.outputs.key_vault }}
+          RESET: ${{ inputs.reset_demo_data }}
+        run: |
+          DATABASE_URL=$(az keyvault secret show --vault-name "$KEY_VAULT" --name database-url --query value --output tsv)
+          echo "::add-mask::$DATABASE_URL"
+          export DATABASE_URL
+          image="$REGISTRY/yhteispeli-api:$SHA"
+          docker run --rm --env DATABASE_URL "$image" node --import tsx src/migrate.ts
+          if [ "$RESET" = true ]; then
+            docker run --rm --env DATABASE_URL "$image" node --import tsx src/seed.ts
+          else
+            docker run --rm --env DATABASE_URL "$image" node --import tsx src/seed.ts --if-empty
+          fi
+
+      - name: Close the database to this runner
+        if: always() && steps.db_open.outcome == 'success'
+        env:
+          RESOURCE_GROUP: ${{ steps.tf.outputs.resource_group }}
+          POSTGRES_SERVER: ${{ steps.tf.outputs.postgres_server }}
+        run: |
+          az postgres flexible-server firewall-rule delete --resource-group "$RESOURCE_GROUP" \
+            --name "${POSTGRES_SERVER%%.*}" --rule-name "github-run-$GITHUB_RUN_ID" --yes --output none
 
       - name: Smoke test
         env:
