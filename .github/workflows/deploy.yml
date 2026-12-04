@@ -229,7 +229,7 @@ jobs:
         run: |
           ip=$(curl --fail --silent --show-error --max-time 15 https://api.ipify.org)
           az postgres flexible-server firewall-rule create --resource-group "$RESOURCE_GROUP" \
-            --name "${POSTGRES_SERVER%%.*}" --rule-name "github-run-$GITHUB_RUN_ID" \
+            --server-name "${POSTGRES_SERVER%%.*}" --name "github-run-$GITHUB_RUN_ID" \
             --start-ip-address "$ip" --end-ip-address "$ip" --output none
 
       - name: Migrate the database and seed an empty one (Express environment)
@@ -256,7 +256,7 @@ jobs:
           POSTGRES_SERVER: ${{ steps.tf.outputs.postgres_server }}
         run: |
           az postgres flexible-server firewall-rule delete --resource-group "$RESOURCE_GROUP" \
-            --name "${POSTGRES_SERVER%%.*}" --rule-name "github-run-$GITHUB_RUN_ID" --yes --output none
+            --server-name "${POSTGRES_SERVER%%.*}" --name "github-run-$GITHUB_RUN_ID" --yes --output none
 
       - name: Smoke test
         env:
