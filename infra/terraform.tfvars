@@ -8,6 +8,17 @@ public_demo = true
 # Provision Azure Service Bus (Standard) for the transactional outbox worker and ordering consumer.
 enable_service_bus = true
 
-# Host the Next.js web UI on an external VPS (infra/vps/) and expose the Azure API over HTTPS.
-# Set to true to deploy the web app in Azure Container Apps with the API kept internal.
-deploy_web = false
+# Deploy the Next.js web UI in Azure Container Apps for a live public demo URL (API stays
+# internal). Set to false if hosting the web UI on an external VPS (infra/vps/).
+deploy_web = true
+
+# Sweden Central had no capacity for the free B1ms size when this was first deployed
+# (RegionalAllocationFailed, twice). Denmark East is the nearest region this Azure for
+# Students subscription allows; the apps stay in a nearby EU region.
+postgres_location = "denmarkeast"
+
+# Azure for Students caps Container Apps environments to Express mode across regions
+# (MaxNumberOfEnvironmentsInSubExceeded for WorkloadProfiles). Express mode disallows
+# Key Vault secret references and Container Apps Jobs; flip to false on a standard/enterprise subscription.
+container_apps_location = "germanywestcentral"
+express_environment     = true

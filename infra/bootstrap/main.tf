@@ -42,7 +42,6 @@ provider "azurerm" {
     "Microsoft.App",
     "Microsoft.ContainerRegistry",
     "Microsoft.DBforPostgreSQL",
-    "Microsoft.Insights",
     "Microsoft.KeyVault",
     "Microsoft.ManagedIdentity",
     "Microsoft.OperationalInsights",
@@ -54,6 +53,15 @@ provider "azurerm" {
 # Uses the GITHUB_TOKEN environment variable (for example GITHUB_TOKEN=$(gh auth token)).
 provider "github" {
   owner = split("/", var.github_repository)[0]
+}
+
+# The provider's automatic registration (above) left these unregistered on an Azure for
+# Students subscription, so they are registered explicitly (and must not also be in the
+# list above). Application Insights needs Microsoft.Insights, and its default
+# smart-detection alert rules need Microsoft.AlertsManagement.
+resource "azurerm_resource_provider_registration" "extra" {
+  for_each = toset(["Microsoft.Insights", "Microsoft.AlertsManagement"])
+  name     = each.value
 }
 
 variable "github_repository" {

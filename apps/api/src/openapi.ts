@@ -12,6 +12,7 @@ interface Operation {
   anyOrganization?: boolean;
   dev?: boolean;
   body?: z.ZodType;
+  query?: z.ZodObject;
   response?: z.ZodType;
   status?: number;
   headers?: { name: string; description: string }[];
@@ -23,7 +24,7 @@ const operations: Operation[] = [
   { method: 'get', path: '/me', summary: 'The signed-in person, their organizations, roles and permissions', anyOrganization: true, response: c.me },
   { method: 'get', path: '/products', summary: "The supplier's own products (supplier)", response: z.array(c.product) },
   { method: 'get', path: '/stores', summary: 'All stores, to choose whom to invite (supplier, chain)', response: z.array(c.store) },
-  { method: 'get', path: '/campaigns', summary: 'Campaigns the caller may see, with reply counts', response: z.array(c.campaignSummary) },
+  { method: 'get', path: '/campaigns', summary: 'Campaigns the caller may see, with reply counts, offer and reach: searched, filtered, sorted and paged (total in X-Total-Count)', query: c.campaignListQuery, response: z.array(c.campaignSummary) },
   { method: 'post', path: '/campaigns', summary: 'Create a draft campaign (supplier)', body: c.createCampaignBody, response: c.campaignDetail, status: 201 },
   { method: 'get', path: '/campaigns/{id}', summary: 'One campaign with products and replies', response: c.campaignDetail },
   { method: 'post', path: '/campaigns/{id}/propose', summary: 'Invite stores to a draft campaign (supplier)', body: c.proposeBody, response: c.campaignDetail },
@@ -42,7 +43,7 @@ const operations: Operation[] = [
   { method: 'get', path: '/members', summary: 'People and roles in your organization (members:manage)', response: c.members },
   { method: 'put', path: '/members', summary: 'Add a person by email or change their role (members:manage)', body: c.putMemberBody, response: c.member },
   { method: 'delete', path: '/members/{userId}', summary: 'Remove a person from your organization (members:manage)', status: 204 },
-  { method: 'get', path: '/dev/users', summary: 'Seeded users to sign in as (local development only)', public: true, dev: true, response: c.devUsers },
+  { method: 'get', path: '/dev/users', summary: 'Seeded users to sign in as, searched by name, organization or region (local development only)', public: true, dev: true, query: c.devUsersQuery, response: c.devUsers },
   { method: 'post', path: '/dev/token', summary: 'A token for a seeded user (local development only)', public: true, dev: true, body: c.devTokenBody },
 ];
 
@@ -64,6 +65,12 @@ export function openApiDocument(includeDev: boolean) {
         in: 'path',
         required: true,
         schema: { type: 'string', format: 'uuid' },
+      })),
+      ...Object.entries(op.query ? (z.toJSONSchema(op.query, { io: 'input' }).properties ?? {}) : {}).map(([name, schema]) => ({
+        name,
+        in: 'query',
+        required: false,
+        schema,
       })),
       ...(op.headers ?? []).map((h) => ({ name: h.name, in: 'header', required: true, description: h.description, schema: { type: 'string' } })),
       ...(op.public || op.anyOrganization

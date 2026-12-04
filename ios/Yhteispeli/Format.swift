@@ -38,6 +38,7 @@ enum Format {
 
     private struct Formats {
         let euro = NumberFormatter()
+        let wholeEuro = NumberFormatter()
         let number = NumberFormatter()
         let shortDay = DateFormatter()
         let clock = DateFormatter()
@@ -47,6 +48,10 @@ enum Format {
             euro.locale = Locale(identifier: fi ? "fi_FI" : "en_IE")
             euro.numberStyle = .currency
             euro.currencyCode = "EUR"
+            wholeEuro.locale = euro.locale
+            wholeEuro.numberStyle = .currency
+            wholeEuro.currencyCode = "EUR"
+            wholeEuro.maximumFractionDigits = 0
             number.locale = Locale(identifier: fi ? "fi_FI" : "en_GB")
             number.numberStyle = .decimal
             shortDay.locale = Locale(identifier: fi ? "fi_FI" : "en_GB")
@@ -71,6 +76,13 @@ enum Format {
     static func money(_ cents: Int) -> String {
         // Narrow no-break spaces from the locale render as boxes in some fonts; plain no-break space is safe.
         (formats.euro.string(from: NSNumber(value: Double(cents) / 100)) ?? "\(cents) c")
+            .replacingOccurrences(of: "\u{202F}", with: "\u{00A0}")
+    }
+
+    /// Whole euros, for totals in the millions where cents are noise (as `wholeMoney` on the web).
+    static func wholeMoney(_ cents: Int) -> String {
+        let euros = (Double(cents) / 100).rounded()
+        return (formats.wholeEuro.string(from: NSNumber(value: euros)) ?? "\(Int(euros)) €")
             .replacingOccurrences(of: "\u{202F}", with: "\u{00A0}")
     }
 

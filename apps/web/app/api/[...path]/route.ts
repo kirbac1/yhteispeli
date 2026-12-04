@@ -4,7 +4,7 @@
 import type { NextRequest } from 'next/server';
 
 const REQUEST_HEADERS = ['accept', 'accept-language', 'authorization', 'content-type', 'if-match', 'traceparent', 'tracestate', 'x-organization-id'];
-const RESPONSE_HEADERS = ['content-type', 'etag', 'location'];
+const RESPONSE_HEADERS = ['content-type', 'etag', 'location', 'x-total-count'];
 
 async function forward(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;

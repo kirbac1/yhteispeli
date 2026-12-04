@@ -4,8 +4,8 @@ output "web_url" {
 }
 
 output "api_url" {
-  description = "Public HTTPS address of the API when deploy_web is false (set this as API_URL on the VPS). Empty when the API is internal."
-  value       = var.deploy_web ? "" : "https://${azurerm_container_app.api.ingress[0].fqdn}"
+  description = "Public HTTPS address of the API when external ingress is enabled (deploy_web = false or express_environment = true)."
+  value       = !var.deploy_web || var.express_environment ? "https://${azurerm_container_app.api.ingress[0].fqdn}" : ""
 }
 
 output "resource_group_name" {
@@ -13,12 +13,13 @@ output "resource_group_name" {
 }
 
 output "migrate_job_name" {
-  value = azurerm_container_app_job.migrate.name
+  description = "Empty when express_environment is true (Express environments do not support Jobs)."
+  value       = var.express_environment ? "" : azurerm_container_app_job.migrate[0].name
 }
 
 output "demo_reset_job_name" {
-  description = "Empty when public_demo is off."
-  value       = var.public_demo ? azurerm_container_app_job.demo_reset[0].name : ""
+  description = "Empty when public_demo is off or express_environment is true."
+  value       = var.public_demo && !var.express_environment ? azurerm_container_app_job.demo_reset[0].name : ""
 }
 
 # What is deployed now. The pull-request plan reuses these, so it shows infrastructure

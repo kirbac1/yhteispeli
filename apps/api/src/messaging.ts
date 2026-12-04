@@ -1,8 +1,10 @@
 // Transactional outbox relay, Azure Service Bus transport and idempotent ordering consumer.
 // Background: docs/adr/0002-integration-styles.md.
+import { randomUUID } from 'node:crypto';
 import { DefaultAzureCredential } from '@azure/identity';
 import { ServiceBusClient, type ServiceBusReceivedMessage, type ServiceBusSender } from '@azure/service-bus';
 import { sql, type Kysely, type Transaction } from 'kysely';
+import { z } from 'zod';
 import {
   CAMPAIGN_CONFIRMED_EVENT,
   campaignConfirmedEvent,
@@ -433,28 +435,42 @@ export async function deliverWithRetry(
 }
 
 // Re-publishes a dead-lettered message after the underlying cause is fixed.
+// Claims the row atomically first so two concurrent replay calls cannot publish twice;
+// if publishing fails, clears replayed_at so the operator can retry.
 export async function replayDeadLetter(db: Db, bus: MessageBus, deadLetterId: string): Promise<boolean> {
   const row = await db
-    .selectFrom('dead_letter_messages')
-    .selectAll()
-    .where('id', '=', deadLetterId)
-    .where('replayed_at', 'is', null)
-    .executeTakeFirst();
-  if (!row) return false;
-
-  await bus.publish({
-    id: row.message_id,
-    eventType: row.event_type,
-    aggregateId: row.aggregate_id,
-    payload: row.payload,
-    traceparent: row.traceparent,
-  });
-
-  await db
     .updateTable('dead_letter_messages')
     .set({ replayed_at: new Date() })
     .where('id', '=', deadLetterId)
-    .execute();
+    .where('replayed_at', 'is', null)
+    .returningAll()
+    .executeTakeFirst();
+  if (!row) return false;
+
+  try {
+    await bus.publish({
+      id: row.message_id,
+      eventType: row.event_type,
+      aggregateId: row.aggregate_id,
+      payload: row.payload,
+      traceparent: row.traceparent,
+    });
+  } catch (error) {
+    await db
+      .updateTable('dead_letter_messages')
+      .set({ replayed_at: null })
+      .where('id', '=', deadLetterId)
+      .execute();
+    throw error;
+  }
+
+  if (row.consumer === OUTBOX_RELAY_CONSUMER) {
+    await db
+      .updateTable('outbox_events')
+      .set({ published_at: new Date(), dead_lettered_at: null, locked_until: null, last_error: null })
+      .where('id', '=', row.message_id)
+      .execute();
+  }
   return true;
 }
 
@@ -462,56 +478,68 @@ export interface ServiceBusConsumerOptions extends ServiceBusOptions {
   subscription: string;
   db: Db;
   orderClient: OrderClient;
+  maxDeliveryCount?: number;
   onError?: (error: Error) => void;
 }
 
 // Subscribes to an Azure Service Bus topic subscription and dispatches confirmed campaigns.
 export function startServiceBusConsumer(options: ServiceBusConsumerOptions) {
+  const maxDeliveryCount = options.maxDeliveryCount ?? 5;
   const client = options.connectionString
     ? new ServiceBusClient(options.connectionString)
     : new ServiceBusClient(options.namespace!, new DefaultAzureCredential());
   const receiver = client.createReceiver(options.topic, options.subscription, { receiveMode: 'peekLock' });
 
-  const subscription = receiver.subscribe({
-    async processMessage(raw: ServiceBusReceivedMessage) {
-      const props = raw.applicationProperties ?? {};
-      const message: BusMessage = {
-        id: String(raw.messageId ?? ''),
-        eventType: raw.subject ?? CAMPAIGN_CONFIRMED_EVENT,
-        aggregateId: String(props.aggregateId ?? ''),
-        payload: raw.body,
-        traceparent: typeof props.traceparent === 'string' ? props.traceparent : null,
-      };
-      try {
-        await handleOrderingMessage(options.db, options.orderClient, message);
-        await receiver.completeMessage(raw);
-      } catch (error) {
-        const deliveryCount = raw.deliveryCount ?? 1;
-        const reason = error instanceof Error ? error.message : String(error);
-        if (deliveryCount >= 5) {
-          await options.db
-            .insertInto('dead_letter_messages')
-            .values({
-              message_id: message.id,
-              consumer: ORDERING_CONSUMER,
-              event_type: message.eventType,
-              aggregate_id: message.aggregateId,
-              payload: message.payload,
-              traceparent: message.traceparent,
-              reason,
-              attempts: deliveryCount,
-            })
-            .execute();
-          await receiver.deadLetterMessage(raw, { deadLetterReason: 'MaxRetriesExceeded', deadLetterErrorDescription: reason });
-        } else {
-          await receiver.abandonMessage(raw);
+  // autoCompleteMessages: false because we settle every message explicitly (complete / abandon / deadLetter).
+  const subscription = receiver.subscribe(
+    {
+      async processMessage(raw: ServiceBusReceivedMessage) {
+        const props = raw.applicationProperties ?? {};
+        const message: BusMessage = {
+          id: String(raw.messageId ?? ''),
+          eventType: raw.subject ?? CAMPAIGN_CONFIRMED_EVENT,
+          aggregateId: String(props.aggregateId ?? ''),
+          payload: raw.body,
+          traceparent: typeof props.traceparent === 'string' ? props.traceparent : null,
+        };
+        try {
+          await handleOrderingMessage(options.db, options.orderClient, message);
+          await receiver.completeMessage(raw);
+        } catch (error) {
+          // AMQP delivery_count counts prior failed attempts (0 on first delivery).
+          const attempt = (raw.deliveryCount ?? 0) + 1;
+          const reason = error instanceof Error ? error.message : String(error);
+          if (attempt >= maxDeliveryCount) {
+            const safeMessageId = z.uuid().safeParse(message.id).success ? message.id : randomUUID();
+            const safeAggregateId = z.uuid().safeParse(message.aggregateId).success ? message.aggregateId : safeMessageId;
+            await options.db
+              .insertInto('dead_letter_messages')
+              .values({
+                message_id: safeMessageId,
+                consumer: ORDERING_CONSUMER,
+                event_type: message.eventType,
+                aggregate_id: safeAggregateId,
+                payload: message.payload ?? {},
+                traceparent: message.traceparent,
+                reason,
+                attempts: attempt,
+              })
+              .execute();
+            await receiver.deadLetterMessage(raw, {
+              deadLetterReason: 'MaxRetriesExceeded',
+              deadLetterErrorDescription: reason,
+            });
+          } else {
+            await receiver.abandonMessage(raw);
+          }
         }
-      }
+      },
+      async processError(args) {
+        options.onError?.(args.error);
+      },
     },
-    async processError(args) {
-      options.onError?.(args.error);
-    },
-  });
+    { autoCompleteMessages: false },
+  );
 
   return {
     async close() {

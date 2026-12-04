@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DevUsers, OrgKind } from '@yhteispeli/contracts';
 import type { Model } from '../components/display-scene';
 import { Brand, DisplayScene, ErrorNote, Load } from '../components/ui';
 import { api, home, startSession, useLoad } from '../lib/api';
+import { units } from '../lib/format';
 import { LanguageSwitch, useT } from '../lib/i18n';
 import type { Messages } from '../lib/messages';
 
@@ -62,7 +63,14 @@ const roadmapStates: ('done' | 'next' | 'later')[] = ['done', 'done', 'next', 'l
 export default function Landing() {
   const router = useRouter();
   const t = useT();
-  const users = useLoad(() => api<DevUsers>('/dev/users'), []);
+  // Tens of thousands of people at chain scale: the server searches and sends the first matches.
+  const [search, setSearch] = useState('');
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setQ(search.trim()), 300);
+    return () => clearTimeout(id);
+  }, [search]);
+  const users = useLoad(() => api<DevUsers>(`/dev/users${q ? `?q=${encodeURIComponent(q)}` : ''}`), [q]);
   const [chosen, setChosen] = useState<Partial<Record<OrgKind, string>>>({});
   const [error, setError] = useState<unknown>();
 
@@ -117,6 +125,14 @@ export default function Landing() {
           <span className="muted">{t.landing.tryNote}</span>
         </div>
         <ErrorNote error={error} />
+        <input
+          type="search"
+          className="people-search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t.landing.searchPeople}
+          aria-label={t.landing.searchPeople}
+        />
         <Load state={users}>
           {(data) => (
             <div className="roles">
@@ -127,23 +143,32 @@ export default function Landing() {
                   </span>
                   <h3>{t.landing.roles[kind].title}</h3>
                   <p>{t.landing.roles[kind].text}</p>
-                  <select
-                    aria-label={t.landing.person(t.landing.roles[kind].title)}
-                    value={chosen[kind] ?? `${data[kind][0]?.userId}:${data[kind][0]?.organizationId}`}
-                    onChange={(e) => setChosen({ ...chosen, [kind]: e.target.value })}
-                  >
-                    {Object.entries(Object.groupBy(data[kind], (u) => u.region ?? u.organization)).map(([group, list]) => (
-                      <optgroup key={group} label={group}>
-                        {list!.map((u) => (
-                          <option key={`${u.userId}:${u.organizationId}`} value={`${u.userId}:${u.organizationId}`}>
-                            {kind === 'store' ? `${u.organization} — ` : ''}
-                            {u.userName}, {t.roles[u.role]}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <button onClick={() => signIn(kind, data[kind])}>{t.landing.roles[kind].signIn}</button>
+                  {data[kind].length > 0 && (
+                    <select
+                      aria-label={t.landing.person(t.landing.roles[kind].title)}
+                      value={chosen[kind] ?? `${data[kind][0]?.userId}:${data[kind][0]?.organizationId}`}
+                      onChange={(e) => setChosen({ ...chosen, [kind]: e.target.value })}
+                    >
+                      {Object.entries(Object.groupBy(data[kind], (u) => u.region ?? u.organization)).map(([group, list]) => (
+                        <optgroup key={group} label={group}>
+                          {list!.map((u) => (
+                            <option key={`${u.userId}:${u.organizationId}`} value={`${u.userId}:${u.organizationId}`}>
+                              {kind === 'store' ? `${u.organization} — ` : ''}
+                              {u.userName}, {t.roles[u.role]}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  )}
+                  {data[kind].length === 0 ? (
+                    <p className="muted small">{t.landing.noMatch}</p>
+                  ) : data.matches[kind] > data[kind].length ? (
+                    <p className="muted small">{t.landing.showing(units(data[kind].length), units(data.matches[kind]))}</p>
+                  ) : null}
+                  <button onClick={() => signIn(kind, data[kind])} disabled={data[kind].length === 0}>
+                    {t.landing.roles[kind].signIn}
+                  </button>
                 </section>
               ))}
             </div>

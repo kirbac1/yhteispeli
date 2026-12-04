@@ -81,3 +81,34 @@ variable "entra_client_id" {
   description = "Microsoft Entra ID application (client) ID for API audience verification. Leave empty while public_demo is true."
   default     = ""
 }
+
+variable "postgres_location" {
+  type        = string
+  description = <<-EOT
+    Region for the PostgreSQL server when it cannot be in the resource group's region. Azure
+    sometimes has no capacity for the free B1ms size in a region ("RegionalAllocationFailed");
+    a nearby region adds a few milliseconds per query. Null keeps it with everything else.
+  EOT
+  default     = null
+}
+
+variable "container_apps_location" {
+  type        = string
+  description = <<-EOT
+    Region for the Container Apps environment and jobs when the resource group's region
+    lacks quota for Standard Workload Profiles environments. Null keeps it in the resource
+    group's region.
+  EOT
+  default     = null
+}
+
+variable "express_environment" {
+  type        = bool
+  description = <<-EOT
+    Set true when Azure creates the Container Apps environment in Express mode (for example
+    on Azure for Students subscriptions, where Standard Workload Profiles quota is zero).
+    Express mode does not support Container Apps Jobs or Key Vault secret references, so
+    secrets are passed as encrypted Container App secrets and migrations/seeding run directly.
+  EOT
+  default     = false
+}

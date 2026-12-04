@@ -105,6 +105,48 @@ describe('Entra ID token verification', () => {
     }
   });
 
+  it('accepts a B2B guest token whose preferred_username has #EXT# when email is valid', async () => {
+    const verifier = entraTokens({ tenantId: TENANT_ID, clientId: CLIENT_ID, keyResolver: jwks });
+    const app = buildApp({ db: t.db, verifier });
+    try {
+      const token = await signEntra({
+        oid: 'entra-oid-b2b-guest',
+        preferred_username: 'guest_supplier.test#EXT#@tenant.onmicrosoft.com',
+        email: 'guest@supplier.test',
+        name: 'B2B Vieras',
+      });
+      const me = await app.inject({ method: 'GET', url: '/me', headers: { authorization: `Bearer ${token}` } });
+      expect(me.statusCode).toBe(200);
+      expect(me.json()).toMatchObject({ email: 'guest@supplier.test', name: 'B2B Vieras' });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('returns 403 (not 500) when a different Entra oid presents an email already linked to another oid', async () => {
+    const verifier = entraTokens({ tenantId: TENANT_ID, clientId: CLIENT_ID, keyResolver: jwks });
+    const app = buildApp({ db: t.db, verifier });
+    try {
+      const first = await signEntra({ oid: 'entra-oid-first', email: 'shared@example.test', name: 'First' });
+      expect((await app.inject({ method: 'GET', url: '/me', headers: { authorization: `Bearer ${first}` } })).statusCode).toBe(200);
+
+      const second = await signEntra({ oid: 'entra-oid-second', email: 'shared@example.test', name: 'Second' });
+      const resEn = await app.inject({ method: 'GET', url: '/me', headers: { authorization: `Bearer ${second}` } });
+      expect(resEn.statusCode).toBe(403);
+      expect(resEn.json().message).toMatch(/already linked to another sign-in account/);
+
+      const resFi = await app.inject({
+        method: 'GET',
+        url: '/me',
+        headers: { authorization: `Bearer ${second}`, 'accept-language': 'fi-FI' },
+      });
+      expect(resFi.statusCode).toBe(403);
+      expect(resFi.json().message).toMatch(/liitetty toiseen kirjautumistiliin/);
+    } finally {
+      await app.close();
+    }
+  });
+
   it('rejects wrong audience, wrong issuer, wrong tenant, expired token, or unknown signing key', async () => {
     const verifier = entraTokens({ tenantId: TENANT_ID, clientId: CLIENT_ID, keyResolver: jwks });
     const app = buildApp({ db: t.db, verifier });

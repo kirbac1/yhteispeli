@@ -1,12 +1,12 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { createCampaignBody, proposeBody, replyBody } from '@yhteispeli/contracts';
+import { campaignListQuery, createCampaignBody, proposeBody, replyBody } from '@yhteispeli/contracts';
 import { requirePermission } from '../auth';
 import { currentUser, type Context } from '../context';
 import { checkCampaignDates, replyOpen, transition, type Transition } from '../domain';
 import { AppError, badRequest, conflict, finnishDate, forbidden, notFound } from '../errors';
 import { enqueueCampaignConfirmed } from '../messaging';
-import { audit, campaignDetail, campaignSummaries } from '../queries';
+import { audit, campaignDetail, campaignPage, campaignSummary } from '../queries';
 
 const idParams = z.object({ id: z.uuid() });
 const replyParams = z.object({ id: z.uuid(), storeId: z.uuid() });
@@ -33,10 +33,12 @@ function expectedVersion(req: FastifyRequest): number {
 }
 
 export function registerCampaigns(app: FastifyInstance, ctx: Context) {
-  app.get('/campaigns', async (req) => {
+  app.get('/campaigns', async (req, reply) => {
     const user = currentUser(req);
     requirePermission(user, 'campaigns:read');
-    return campaignSummaries(ctx.db, user);
+    const { items, total } = await campaignPage(ctx.db, user, campaignListQuery.parse(req.query), ctx.today());
+    reply.header('x-total-count', String(total));
+    return items;
   });
 
   app.get('/campaigns/:id', async (req) => {
@@ -205,7 +207,7 @@ export function registerCampaigns(app: FastifyInstance, ctx: Context) {
     const user = currentUser(req);
     requirePermission(user, 'campaigns:read');
     const { id } = idParams.parse(req.params);
-    const [summary] = await campaignSummaries(ctx.db, user, id);
+    const summary = await campaignSummary(ctx.db, user, id);
     if (!summary) throw notFound('There is no campaign with that id that you can see.', 'Tunnisteella ei löydy kampanjaa, jonka voisit nähdä.');
 
     let query = ctx.db

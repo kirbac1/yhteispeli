@@ -16,6 +16,7 @@ final class FormatTests: XCTestCase {
     func testFinnishMoneyAndNumbers() {
         XCTAssertEqual(Format.money(190), "1,90\u{00A0}€")
         XCTAssertEqual(Format.money(372_258), "3\u{00A0}722,58\u{00A0}€")
+        XCTAssertEqual(Format.wholeMoney(717_302_592), "7\u{00A0}173\u{00A0}026\u{00A0}€")
         XCTAssertEqual(Format.units(12_666), "12\u{00A0}666")
     }
 
@@ -28,6 +29,7 @@ final class FormatTests: XCTestCase {
         Format.language = .en
         XCTAssertEqual(Format.money(190), "€1.90")
         XCTAssertEqual(Format.money(372_258), "€3,722.58")
+        XCTAssertEqual(Format.wholeMoney(717_302_592), "€7,173,026")
         XCTAssertEqual(Format.units(12_666), "12,666")
         XCTAssertEqual(Format.day("2026-12-08"), "8 Dec 2026")
     }

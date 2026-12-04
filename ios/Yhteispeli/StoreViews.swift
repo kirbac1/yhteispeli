@@ -2,81 +2,56 @@ import SwiftUI
 
 // MARK: Invitations
 
-/// A store's home: the invitations that still need a reply first, then the ones already replied to, then closed ones.
+/// A store's home: its invitations, searched, filtered, sorted and paged by the server. At chain scale a store can
+/// have hundreds of open invitations, so the app never loads the whole list.
 struct InvitationsView: View {
     let membership: Membership
     @Environment(AppModel.self) private var model
-    @State private var state: Loadable<[CampaignSummary]> = .loading
+    @State private var pager = CampaignPager(CampaignQuery(state: .awaiting))
 
     var body: some View {
         NavigationStack {
-            LoadableView(state: state, retry: load) { campaigns in
-                list(campaigns)
+            List {
+                Section {
+                    OrganizationCaption(membership: membership)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+                    if let cachedAt = pager.state.cachedAt {
+                        OfflineBanner(cachedAt: cachedAt)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
+                    CampaignFilters(pager: pager, states: [.awaiting, .replied, .closed])
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                }
+                CampaignRows(pager: pager,
+                             footer: pager.query.state == .replied ? Text("You can change a reply until its reply-by day.") : nil) {
+                    InvitationRow(campaign: $0, today: Format.helsinkiToday())
+                } empty: {
+                    empty
+                }
             }
+            .listSectionSpacing(.compact)
+            .refreshable { await pager.reload(model) }
+            .modifier(CampaignSearch(pager: pager))
             .navigationTitle("Invitations")
             .toolbar { HomeToolbar() }
             .navigationDestination(for: CampaignSummary.self) { c in
-                InvitationDetailView(campaignId: c.id, title: c.shortTitle, membership: membership, onChange: load)
+                InvitationDetailView(campaignId: c.id, title: c.shortTitle, membership: membership) { await pager.reload(model) }
             }
-            .task { await load() }
         }
     }
 
-    private func list(_ campaigns: [CampaignSummary]) -> some View {
-        let today = Format.helsinkiToday()
-        let awaiting = campaigns.filter { $0.replyOpen(today: today) && $0.storeReply == .invited }
-        let replied = campaigns.filter { $0.replyOpen(today: today) && $0.storeReply != .invited }
-        let closed = campaigns.filter { !$0.replyOpen(today: today) }
-        return List {
-            Section {
-                OrganizationCaption(membership: membership)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
-                if let cachedAt = state.cachedAt {
-                    OfflineBanner(cachedAt: cachedAt)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                }
-            }
-            if !awaiting.isEmpty {
-                Section(membership.can(.repliesWrite)
-                        ? String(localized: "Awaiting your reply (\(awaiting.count))", bundle: .app)
-                        : String(localized: "Awaiting the store’s reply (\(awaiting.count))", bundle: .app)) {
-                    ForEach(awaiting) { InvitationRow(campaign: $0, today: today) }
-                }
-            }
-            if !replied.isEmpty {
-                Section {
-                    ForEach(replied) { InvitationRow(campaign: $0, today: today) }
-                } header: {
-                    Text("Replied")
-                } footer: {
-                    Text("You can change a reply until its reply-by day.")
-                }
-            }
-            if !closed.isEmpty {
-                Section("Closed") {
-                    ForEach(closed) { InvitationRow(campaign: $0, today: today) }
-                }
-            }
+    @ViewBuilder private var empty: some View {
+        if !pager.query.text.isEmpty {
+            ContentUnavailableView.search(text: pager.query.text)
+        } else if pager.query.state == nil && pager.query.category == nil {
+            ContentUnavailableView("No invitations yet", systemImage: "envelope.open",
+                                   description: Text("When a supplier invites \(membership.organization.name) to a campaign, it shows up here."))
+        } else {
+            ContentUnavailableView("No campaigns match.", systemImage: "envelope.open")
         }
-        .listSectionSpacing(.compact)
-        .overlay {
-            if campaigns.isEmpty {
-                ContentUnavailableView("No invitations yet", systemImage: "envelope.open",
-                                       description: Text("When a supplier invites \(membership.organization.name) to a campaign, it shows up here."))
-            }
-        }
-        .refreshable { await load() }
-    }
-
-    private func load() async {
-        do {
-            let fetched = try await model.client.campaigns()
-            state = .loaded(fetched.value, cachedAt: fetched.cachedAt)
-        } catch let error as APIError {
-            if !model.handle(error), state.value == nil { state = .failed(error) }
-        } catch {}
     }
 }
 
@@ -101,6 +76,14 @@ private struct InvitationRow: View {
                     }
                 }
                 Text(campaign.supplier.name).font(.subheadline).foregroundStyle(.secondary)
+                if let offer = campaign.offer {
+                    Label(offerLine(offer), systemImage: "shippingbox")
+                        .font(.subheadline)
+                }
+                if let reach = campaign.reach, reach.stores > 0 {
+                    Label(reachLine(reach), systemImage: "person.3")
+                        .font(.subheadline)
+                }
                 Label(Format.period(campaign.startsOn, campaign.endsOn), systemImage: "calendar")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -120,6 +103,27 @@ private struct InvitationRow: View {
             }
             .padding(.vertical, 4)
         }
+    }
+
+    /// "2 products · dairy · support up to €0.26/unit": what is on offer, before opening it.
+    private func offerLine(_ offer: CampaignOffer) -> String {
+        var parts = [String(localized: "\(offer.productCount) products", bundle: .app)]
+        if !offer.categories.isEmpty { parts.append(offer.categories.map(Category.name).joined(separator: ", ")) }
+        if offer.maxSupportCentsPerUnit > 0 {
+            parts.append(String(localized: "support up to \(Format.money(offer.maxSupportCentsPerUnit))/unit", bundle: .app))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "204 of 628 stores joined · Pirkanmaa, Uusimaa +1": how popular it is, and where it runs.
+    private func reachLine(_ reach: CampaignReach) -> String {
+        var parts = [String(localized: "\(Format.units(reach.joined)) of \(Format.units(reach.stores)) stores joined", bundle: .app)]
+        let shown = reach.regions.prefix(3)
+        if !shown.isEmpty {
+            let hidden = reach.regions.count - shown.count
+            parts.append(shown.joined(separator: ", ") + (hidden > 0 ? " +\(hidden)" : ""))
+        }
+        return parts.joined(separator: " · ")
     }
 }
 

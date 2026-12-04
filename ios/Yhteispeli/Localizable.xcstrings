@@ -33,6 +33,22 @@
         }
       }
     },
+    "%@ of %@ stores joined" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ stores joined"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/%2$@ kauppaa mukana"
+          }
+        }
+      }
+    },
     "%@ units" : {
       "localizations" : {
         "fi" : {
@@ -301,6 +317,46 @@
         }
       }
     },
+    "%lld products" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld product"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld products"
+                }
+              }
+            }
+          }
+        },
+        "fi" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tuote"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tuotetta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "0" : {
       "localizations" : {
         "fi" : {
@@ -373,6 +429,26 @@
         }
       }
     },
+    "All categories" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaikki kategoriat"
+          }
+        }
+      }
+    },
+    "All regions" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaikki alueet"
+          }
+        }
+      }
+    },
     "As %@ you can see this invitation; the retailer or a store manager replies." : {
       "localizations" : {
         "fi" : {
@@ -384,6 +460,7 @@
       }
     },
     "Awaiting" : {
+      "comment" : "Invitation list: replies still to give",
       "localizations" : {
         "fi" : {
           "stringUnit" : {
@@ -404,26 +481,6 @@
         }
       }
     },
-    "Awaiting the store’s reply (%lld)" : {
-      "localizations" : {
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odottaa kaupan vastausta (%lld)"
-          }
-        }
-      }
-    },
-    "Awaiting your reply (%lld)" : {
-      "localizations" : {
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odottaa vastaustasi (%lld)"
-          }
-        }
-      }
-    },
     "Campaigns" : {
       "localizations" : {
         "fi" : {
@@ -435,6 +492,7 @@
       }
     },
     "Campaigns (%lld)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "fi" : {
           "stringUnit" : {
@@ -471,6 +529,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Peruttu"
+          }
+        }
+      }
+    },
+    "Category" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategoria"
           }
         }
       }
@@ -797,12 +865,42 @@
         }
       }
     },
+    "Most popular" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suosituimmat"
+          }
+        }
+      }
+    },
     "Name, store or region" : {
       "localizations" : {
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nimi, kauppa tai alue"
+          }
+        }
+      }
+    },
+    "Newest" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uusimmat"
+          }
+        }
+      }
+    },
+    "No campaigns match." : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hakuehtoja vastaavia kampanjoita ei ole."
           }
         }
       }
@@ -917,6 +1015,17 @@
         }
       }
     },
+    "Open" : {
+      "comment" : "Campaign list: replies still open",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avoimet"
+          }
+        }
+      }
+    },
     "Organization type" : {
       "localizations" : {
         "fi" : {
@@ -998,6 +1107,16 @@
         }
       }
     },
+    "Region" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alue"
+          }
+        }
+      }
+    },
     "Reload" : {
       "localizations" : {
         "fi" : {
@@ -1058,6 +1177,17 @@
         }
       }
     },
+    "Reply by" : {
+      "comment" : "Sort button: soonest reply-by day first",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastausaika"
+          }
+        }
+      }
+    },
     "Reply by %@" : {
       "localizations" : {
         "fi" : {
@@ -1090,6 +1220,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vastaa viimeistään huomenna"
+          }
+        }
+      }
+    },
+    "Reply by, soonest first" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastausaika, lähin ensin"
           }
         }
       }
@@ -1145,6 +1285,16 @@
         }
       }
     },
+    "Search campaigns or suppliers" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hae kampanjaa tai toimittajaa"
+          }
+        }
+      }
+    },
     "Sees invitations, cannot reply." : {
       "localizations" : {
         "fi" : {
@@ -1186,6 +1336,22 @@
         }
       }
     },
+    "Showing %@ of %@. Search to find the others." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Showing %1$@ of %2$@. Search to find the others."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näytetään %1$@/%2$@. Hae, niin löydät muut."
+          }
+        }
+      }
+    },
     "Showing campaigns with products in your categories: %@." : {
       "localizations" : {
         "fi" : {
@@ -1222,6 +1388,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kirjautuu henkilönä %@"
+          }
+        }
+      }
+    },
+    "Sort" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Järjestys"
           }
         }
       }
@@ -1725,6 +1901,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "herkut"
+          }
+        }
+      }
+    },
+    "support up to %@/unit" : {
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tuki enintään %@/kpl"
           }
         }
       }

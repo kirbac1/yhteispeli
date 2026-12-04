@@ -183,7 +183,8 @@ export const product = z.object({
 export const store = z.object({ id: z.uuid(), name: z.string(), region: z.string() });
 
 // Counts and totals cover only what the caller may see: a store sees its own reply,
-// never other stores' plans, because each store is its own business.
+// never other stores' plans, because each store is its own business. The one exception is
+// reach: how many stores were invited and how many joined, never which ones or how much.
 export const campaignSummary = z.object({
   id: z.uuid(),
   title: z.string(),
@@ -195,6 +196,33 @@ export const campaignSummary = z.object({
   replies: z.object({ awaiting: z.int(), accepted: z.int(), declined: z.int() }),
   plannedUnits: z.int(),
   supportCents: z.int(),
+  // What the campaign offers every invited store, so a store can weigh it from the list.
+  offer: z.object({
+    productCount: z.int(),
+    categories: z.array(z.string()),
+    maxSupportCentsPerUnit: z.int(),
+  }),
+  // Where it was offered and how it is landing: the regions of the invited stores, how many
+  // were invited and how many joined. "Most popular" sorts by joined.
+  reach: z.object({
+    regions: z.array(z.string()),
+    stores: z.int(),
+    joined: z.int(),
+  }),
+});
+
+// GET /campaigns query. At chain scale (about 1,000 stores, tens of thousands of suppliers) lists
+// are searched, filtered and paged on the server; the total comes back in X-Total-Count.
+// open: replies still open; awaiting / replied: open, and the reply is (not) yet in (for a store,
+// its own); closed: confirmed, cancelled, or past the reply-by day.
+export const campaignListQuery = z.object({
+  q: z.string().trim().max(100).optional(),
+  category: z.string().trim().max(40).optional(),
+  region: z.string().trim().max(60).optional(),
+  state: z.enum(['open', 'awaiting', 'replied', 'closed']).optional(),
+  sort: z.enum(['newest', 'replyBy', 'popular']).default('newest'),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+  offset: z.coerce.number().int().min(0).default(0),
 });
 
 export const participation = z.object({
@@ -226,6 +254,8 @@ export const overview = z.object({
     plannedUnits: z.int(),
     supportCents: z.int(),
   }),
+  // The regions the chain's stores are in, for filtering the campaign list.
+  regions: z.array(z.string()),
 });
 
 export const devUser = z.object({
@@ -237,10 +267,18 @@ export const devUser = z.object({
   region: z.string().nullable(),
 });
 
+// At chain scale there are tens of thousands of people, so the list is searched on the server:
+// up to `limit` per kind, and how many matched in all.
 export const devUsers = z.object({
   supplier: z.array(devUser),
   store: z.array(devUser),
   chain: z.array(devUser),
+  matches: z.object({ supplier: z.int(), store: z.int(), chain: z.int() }),
+});
+
+export const devUsersQuery = z.object({
+  q: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 export const apiError = z.object({
@@ -319,6 +357,7 @@ export type PutMemberBody = z.infer<typeof putMemberBody>;
 export type Product = z.infer<typeof product>;
 export type Store = z.infer<typeof store>;
 export type CampaignSummary = z.infer<typeof campaignSummary>;
+export type CampaignListQuery = z.input<typeof campaignListQuery>;
 export type Participation = z.infer<typeof participation>;
 export type CampaignDetail = z.infer<typeof campaignDetail>;
 export type Overview = z.infer<typeof overview>;

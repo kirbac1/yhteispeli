@@ -139,6 +139,20 @@ struct SupplierRef: Codable, Hashable {
     let name: String
 }
 
+/// What a campaign offers, so a store can weigh it before opening it.
+struct CampaignOffer: Codable, Hashable {
+    let productCount: Int
+    let categories: [String]
+    let maxSupportCentsPerUnit: Int
+}
+
+/// How widely a campaign was offered and how many stores have joined: counts only, never which stores.
+struct CampaignReach: Codable, Hashable {
+    let regions: [String]
+    let stores: Int
+    let joined: Int
+}
+
 struct CampaignSummary: Codable, Hashable, Identifiable {
     let id: String
     let title: String
@@ -150,6 +164,9 @@ struct CampaignSummary: Codable, Hashable, Identifiable {
     let replies: ReplyCounts
     let plannedUnits: Int
     let supportCents: Int
+    /// Optional so a copy cached by an older build still opens offline.
+    var offer: CampaignOffer?
+    var reach: CampaignReach?
 
     /// A store's counts cover only its own reply, so exactly one of them is 1.
     var storeReply: ReplyStatus {
@@ -229,8 +246,11 @@ struct OverviewTotals: Codable, Hashable {
 }
 
 struct Overview: Codable, Hashable {
+    /// The first page only; the app pages through GET /campaigns instead.
     let campaigns: [CampaignSummary]
     let totals: OverviewTotals
+    /// The regions the chain's stores are in, for the region filter. Missing from an older API.
+    var regions: [String]?
 }
 
 struct DevUser: Codable, Hashable, Identifiable {
@@ -245,9 +265,20 @@ struct DevUser: Codable, Hashable, Identifiable {
 }
 
 struct DevUsers: Codable, Hashable {
+    struct Matches: Codable, Hashable { let supplier: Int; let store: Int; let chain: Int }
     let supplier: [DevUser]
     let store: [DevUser]
     let chain: [DevUser]
+    /// How many people match in all; the lists above hold only the first ones.
+    var matches: Matches?
+    func matches(_ kind: OrgKind) -> Int {
+        guard let matches else { return users(kind).count }
+        switch kind {
+        case .store: return matches.store
+        case .supplier: return matches.supplier
+        case .chain: return matches.chain
+        }
+    }
     func users(_ kind: OrgKind) -> [DevUser] {
         switch kind {
         case .store: return store
@@ -258,6 +289,69 @@ struct DevUsers: Codable, Hashable {
 }
 
 struct TokenResponse: Codable { let token: String }
+
+/// One page of a long list, and how many there are in all.
+struct Page<T> {
+    var items: [T]
+    var total: Int
+}
+
+/// A search of the campaign list, done by the server: a store can have hundreds of invitations at chain scale.
+struct CampaignQuery: Equatable {
+    enum State: String, CaseIterable, Identifiable {
+        case awaiting, replied, open, closed
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .awaiting: return String(localized: "Awaiting", bundle: .app, comment: "Invitation list: replies still to give")
+            case .open: return String(localized: "Open", bundle: .app, comment: "Campaign list: replies still open")
+            case .replied: return String(localized: "Replied", bundle: .app)
+            case .closed: return String(localized: "Closed", bundle: .app)
+            }
+        }
+    }
+
+    enum Sort: String, CaseIterable, Identifiable {
+        case replyBy, popular, newest
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .replyBy: return String(localized: "Reply by, soonest first", bundle: .app)
+            case .popular: return String(localized: "Most popular", bundle: .app)
+            case .newest: return String(localized: "Newest", bundle: .app)
+            }
+        }
+        /// For the button, where the full label does not fit beside the category.
+        var shortLabel: String {
+            switch self {
+            case .replyBy: return String(localized: "Reply by", bundle: .app, comment: "Sort button: soonest reply-by day first")
+            case .popular, .newest: return label
+            }
+        }
+    }
+
+    static let categories = ["dairy", "bakery", "drinks", "snacks", "frozen", "produce"]
+
+    var text = ""
+    var category: String?
+    var region: String?
+    var state: State?
+    var sort: Sort = .replyBy
+    var limit = 30
+    var offset = 0
+
+    var queryItems: [URLQueryItem] {
+        var items = [URLQueryItem(name: "sort", value: sort.rawValue),
+                     URLQueryItem(name: "limit", value: String(limit)),
+                     URLQueryItem(name: "offset", value: String(offset))]
+        if let state { items.append(URLQueryItem(name: "state", value: state.rawValue)) }
+        let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !q.isEmpty { items.append(URLQueryItem(name: "q", value: q)) }
+        if let category { items.append(URLQueryItem(name: "category", value: category)) }
+        if let region { items.append(URLQueryItem(name: "region", value: region)) }
+        return items
+    }
+}
 
 // Requests
 

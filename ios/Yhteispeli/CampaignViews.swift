@@ -280,6 +280,8 @@ struct OverviewView: View {
     let membership: Membership
     @Environment(AppModel.self) private var model
     @State private var state: Loadable<Overview> = .loading
+    // Thousands of campaigns at chain scale: the totals come from /overview, the list pages through /campaigns.
+    @State private var pager = CampaignPager(CampaignQuery(state: .open))
 
     var body: some View {
         NavigationStack {
@@ -293,7 +295,7 @@ struct OverviewView: View {
                             Banner(kind: .info, message: String(localized: "Showing campaigns with products in your categories: \(categories.map(Category.name).joined(separator: ", ")).", bundle: .app))
                                 .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                         }
-                        if let cachedAt = state.cachedAt {
+                        if let cachedAt = state.cachedAt ?? pager.state.cachedAt {
                             OfflineBanner(cachedAt: cachedAt).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                         }
                     }
@@ -302,7 +304,7 @@ struct OverviewView: View {
                             StatTile(label: "Campaigns", value: Format.units(overview.totals.campaigns), symbol: "megaphone")
                             StatTile(label: "Awaiting reply", value: Format.units(overview.totals.awaiting), symbol: "clock", tint: Theme.waiting)
                             StatTile(label: "Planned units", value: Format.units(overview.totals.plannedUnits), symbol: "shippingbox")
-                            StatTile(label: "Supplier support", value: Format.money(overview.totals.supportCents), symbol: "eurosign.circle")
+                            StatTile(label: "Supplier support", value: Format.wholeMoney(overview.totals.supportCents), symbol: "eurosign.circle")
                         }
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
@@ -310,20 +312,40 @@ struct OverviewView: View {
                     Section("Store replies") {
                         ReplyBar(replies: overview.totals.replies).padding(.vertical, 4)
                     }
-                    Section("Campaigns (\(overview.campaigns.count))") {
-                        if overview.campaigns.isEmpty {
-                            Text("No supplier has proposed a campaign yet.").foregroundStyle(.secondary)
+                    if overview.totals.campaigns == 0 {
+                        Section { Text("No supplier has proposed a campaign yet.").foregroundStyle(.secondary) }
+                    } else {
+                        Section {
+                            CampaignFilters(pager: pager, states: [.open, .closed], regions: overview.regions ?? [])
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                         }
-                        ForEach(overview.campaigns) { CampaignRow(campaign: $0, showSupplier: true) }
+                        CampaignRows(pager: pager) {
+                            CampaignRow(campaign: $0, showSupplier: true)
+                        } empty: {
+                            if pager.query.text.isEmpty {
+                                ContentUnavailableView("No campaigns match.", systemImage: "megaphone")
+                            } else {
+                                ContentUnavailableView.search(text: pager.query.text)
+                            }
+                        }
                     }
                 }
                 .listSectionSpacing(.compact)
-                .refreshable { await load() }
+                .refreshable {
+                    async let totals: Void = load()
+                    async let list: Void = pager.reload(model)
+                    _ = await (totals, list)
+                }
             }
+            .modifier(CampaignSearch(pager: pager))
             .navigationTitle("Overview")
             .toolbar { HomeToolbar() }
             .navigationDestination(for: CampaignSummary.self) { c in
-                CampaignDetailView(campaignId: c.id, title: c.shortTitle, membership: membership, onChange: load)
+                CampaignDetailView(campaignId: c.id, title: c.shortTitle, membership: membership) {
+                    await load()
+                    await pager.reload(model)
+                }
             }
             .task { await load() }
         }

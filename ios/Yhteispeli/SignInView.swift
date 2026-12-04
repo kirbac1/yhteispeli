@@ -60,7 +60,11 @@ struct SignInView: View {
             .navigationTitle("Sign in")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { LanguageToolbarItem() }
-            .task { await load() }
+            // The server searches: at chain scale there are tens of thousands of people. Wait for typing to pause.
+            .task(id: search) {
+                if !search.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
+                if !Task.isCancelled { await load() }
+            }
             .refreshable { await load() }
         }
     }
@@ -93,26 +97,37 @@ struct SignInView: View {
     }
 
     @ViewBuilder private func people(_ all: DevUsers) -> some View {
+        // Already searched by the server; it sends the first matches of each kind and how many there are in all.
         let rows = all.users(kind)
-        let query = search.trimmingCharacters(in: .whitespaces).lowercased()
-        if query.isEmpty {
+        let total = all.matches(kind)
+        if search.trimmingCharacters(in: .whitespaces).isEmpty {
             let suggested = Self.suggested(rows, all: all)
             if !suggested.isEmpty {
                 Section("Try these") {
                     ForEach(suggested) { row($0, note: Self.why($0, all: all)) }
                 }
             }
-            Section("Everyone (\(Format.units(rows.count)))") {
+            Section {
                 ForEach(rows) { row($0) }
+            } header: {
+                Text("Everyone (\(Format.units(total)))")
+            } footer: {
+                more(shown: rows.count, total: total)
             }
         } else {
-            let found = rows.filter {
-                $0.userName.lowercased().contains(query) || $0.organization.lowercased().contains(query)
-                    || ($0.region ?? "").lowercased().contains(query) || $0.role.label.lowercased().contains(query)
+            Section {
+                ForEach(rows) { row($0) }
+            } header: {
+                Text(rows.isEmpty ? String(localized: "No one matches “\(search)”", bundle: .app) : String(localized: "\(total) found", bundle: .app))
+            } footer: {
+                more(shown: rows.count, total: total)
             }
-            Section(found.isEmpty ? String(localized: "No one matches “\(search)”", bundle: .app) : String(localized: "\(found.count) found", bundle: .app)) {
-                ForEach(found) { row($0) }
-            }
+        }
+    }
+
+    @ViewBuilder private func more(shown: Int, total: Int) -> some View {
+        if total > shown {
+            Text("Showing \(Format.units(shown)) of \(Format.units(total)). Search to find the others.")
         }
     }
 
@@ -169,7 +184,7 @@ struct SignInView: View {
 
     private func load() async {
         do {
-            users = .loaded(try await APIClient(loader: model.loader).devUsers(), cachedAt: nil)
+            users = .loaded(try await APIClient(loader: model.loader).devUsers(search: search), cachedAt: nil)
         } catch let e as APIError {
             users = .failed(e)
         } catch {}

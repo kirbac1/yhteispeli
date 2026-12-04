@@ -44,8 +44,8 @@ All in `rg-yhteispeli`, Sweden Central.
 hand on `main`):
 
 1. Signs in to Azure with OIDC. GitHub issues a token naming the repository and branch; Entra
-   ID trusts it because the app registration has a federated credential for exactly that
-   subject. No secrets are stored in GitHub.
+   ID trusts it because the deploy identity (a user-assigned managed identity) has a
+   federated credential for exactly that subject. No secrets are stored in GitHub.
 2. Builds both images for linux/amd64 and pushes them as `yhteispeli-api:<commit SHA>` and
    `yhteispeli-web:<commit SHA>`. Layers are cached in the Actions cache.
 3. `terraform plan` and `apply` with those tags. Container Apps rolls each app to a new revision.
@@ -61,9 +61,11 @@ code working: add columns and tables first, remove them in a later deploy.
 
 ## One-time setup
 
-You need: an Azure subscription where you are Owner, permission to register applications in
-its Entra ID tenant (the default in your own tenant), the repository on GitHub, and locally
-the Azure CLI, Terraform 1.11 or newer and the GitHub CLI.
+You need: an Azure subscription where you are Owner (an Azure for Students subscription
+works), the repository on GitHub, and locally the Azure CLI, Terraform 1.11 or newer and the
+GitHub CLI signed in to an account that can administer the repository. No rights in the
+Entra ID directory are needed: the deploy identity is a managed identity, not an app
+registration, so this also works in university tenants where students cannot register apps.
 
 ### 1. Sign in
 
@@ -79,12 +81,11 @@ az account set --subscription "<subscription name or id>"
 export ARM_SUBSCRIPTION_ID=$(az account show --query id --output tsv)
 ```
 
-Optional check that the subscription may create the database in Sweden Central (some trial
-and student subscriptions may not; if this reports the location as restricted, pass
-`-var location=northeurope` in step 2):
+Student and trial subscriptions often allow only a few regions. Check that Sweden Central is
+one of them; if not, pass one that is as `-var location=…` in step 2:
 
 ```bash
-az postgres flexible-server list-skus --location swedencentral --output table
+az policy assignment list --query "[?displayName=='Allowed resource deployment regions'].parameters.listOfAllowedLocations.value" --output tsv
 ```
 
 ### 2. Bootstrap
@@ -101,18 +102,23 @@ terraform init
 ```
 
 ```bash
+export GITHUB_TOKEN=$(gh auth token)
+```
+
+```bash
 terraform apply -var github_repository=OWNER/REPO
 ```
 
-This creates, in about two minutes:
+The GitHub provider uses `GITHUB_TOKEN` to set the repository variables. This creates, in
+about two minutes:
 
 - `rg-yhteispeli-tfstate` with a storage account for Terraform state: Entra ID access only (no
   account keys), versioning and 14 days of soft delete
 - `rg-yhteispeli`, the only place the pipeline can change anything
 - `cryhteispeli…`, the container registry (Standard, the tier the free offer covers; admin user off)
-- the Entra ID app registration `yhteispeli-github-deploy` with a service principal and two
-  federated credentials: `repo:OWNER/REPO:ref:refs/heads/main` (deploys) and
-  `repo:OWNER/REPO:pull_request` (plans)
+- the deploy identity `id-yhteispeli-github-deploy`, a user-assigned managed identity in
+  `rg-yhteispeli-tfstate` (out of the pipeline's reach), with two federated credentials:
+  `repo:OWNER/REPO:ref:refs/heads/main` (deploys) and `repo:OWNER/REPO:pull_request` (plans)
 - its roles: Contributor on `rg-yhteispeli`; AcrPush on the registry; Key Vault Secrets
   Officer on `rg-yhteispeli` (you get this one too); Storage Blob Data Contributor on the
   state container; and Role Based Access Control Administrator on
@@ -120,23 +126,14 @@ This creates, in about two minutes:
   Key Vault Secrets Officer, Azure Service Bus Data Sender and Azure Service Bus Data Receiver,
   so it cannot make anyone Owner
 - for you, Storage Blob Data Contributor on the state container, to run `terraform plan` locally
+- the seven repository variables the deploy workflow reads: `AZURE_CLIENT_ID`,
+  `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `ACR_NAME`,
+  `TFSTATE_RESOURCE_GROUP`, `TFSTATE_STORAGE_ACCOUNT`. They are variables, not secrets: none
+  of them grants access on its own.
 
 Keep `infra/bootstrap/terraform.tfstate` (it is git-ignored): you need it to tear down.
 
-### 3. Repository variables
-
-These are variables, not secrets: none of them grants access on its own.
-
-```bash
-terraform output -raw gh_variable_commands
-```
-
-Run the seven `gh variable set …` lines it prints (or add them under Settings → Secrets and
-variables → Actions → Variables): `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
-`AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `ACR_NAME`, `TFSTATE_RESOURCE_GROUP`,
-`TFSTATE_STORAGE_ACCOUNT`.
-
-### 4. First deploy
+### 3. First deploy
 
 Push `main`. CI runs, then Deploy. The first deploy takes 15–20 minutes, most of it creating
 the PostgreSQL server; later ones take 5–8.
@@ -226,7 +223,7 @@ terraform destroy -var api_image_tag=unused -var web_image_tag=unused
 ```
 
 ```bash
-terraform -chdir=bootstrap destroy -var github_repository=OWNER/REPO
+GITHUB_TOKEN=$(gh auth token) terraform -chdir=bootstrap destroy -var github_repository=OWNER/REPO
 ```
 
 The Key Vault stays soft-deleted for 7 days at no cost. To remove it at once:
@@ -236,10 +233,8 @@ az keyvault purge --name <kv-yhteispeli-… from the destroy output>
 ```
 
 If the bootstrap state is lost, delete by hand: `az group delete --name rg-yhteispeli`,
-`az group delete --name rg-yhteispeli-tfstate`, and the app registration
-`yhteispeli-github-deploy` (`az ad app list --display-name yhteispeli-github-deploy --query "[].appId" --output tsv`,
-then `az ad app delete --id <appId>`). Remove the repository variables with
-`gh variable delete <NAME>`.
+and `az group delete --name rg-yhteispeli-tfstate` (which holds the deploy identity too).
+Remove the repository variables with `gh variable delete <NAME>`.
 
 ## Troubleshooting
 

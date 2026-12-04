@@ -74,13 +74,19 @@ struct APIClient {
 
     // MARK: Endpoints
 
-    func devUsers() async throws -> DevUsers { try await send("GET", "/dev/users").value }
+    func devUsers(search: String = "") async throws -> DevUsers {
+        let q = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try await send("GET", Self.path("/dev/users", q.isEmpty ? [] : [URLQueryItem(name: "q", value: q)])).value
+    }
     func devToken(userId: String) async throws -> String {
         let r: TokenResponse = try await send("POST", "/dev/token", body: DevTokenBody(userId: userId)).value
         return r.token
     }
     func me() async throws -> Fetched<Me> { try await get("/me") }
     func campaigns() async throws -> Fetched<[CampaignSummary]> { try await get("/campaigns") }
+    func campaigns(_ query: CampaignQuery) async throws -> Fetched<Page<CampaignSummary>> {
+        try await getPage(Self.path("/campaigns", query.queryItems))
+    }
     func campaign(_ id: String) async throws -> Fetched<CampaignDetail> { try await get("/campaigns/\(id)") }
     func overview() async throws -> Fetched<Overview> { try await get("/overview") }
     func confirm(_ id: String) async throws -> CampaignDetail { try await send("POST", "/campaigns/\(id)/confirm").value }
@@ -93,16 +99,38 @@ struct APIClient {
 
     // MARK: Plumbing
 
+    /// A path with its query, encoded once here. "+" is escaped too: the server reads a bare one as a space.
+    static func path(_ path: String, _ items: [URLQueryItem]) -> String {
+        guard !items.isEmpty else { return path }
+        var c = URLComponents()
+        c.queryItems = items
+        return path + "?" + (c.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B")
+    }
+
     /// A GET that falls back to the last copy saved on this device when the server cannot be reached.
     func get<T: Decodable>(_ path: String) async throws -> Fetched<T> {
+        try await cached(path) { data, _ in try decode(T.self, data) }
+    }
+
+    /// One page of a list; the total comes in the X-Total-Count header.
+    func getPage<T: Decodable>(_ path: String) async throws -> Fetched<Page<T>> {
+        try await cached(path) { data, response in
+            let items = try decode([T].self, data)
+            // A copy from the device has no header: show what it holds and offer no more pages.
+            let total = response.flatMap { Int($0.value(forHTTPHeaderField: "X-Total-Count") ?? "") } ?? items.count
+            return Page(items: items, total: max(total, items.count))
+        }
+    }
+
+    private func cached<T>(_ path: String, _ read: (Data, HTTPURLResponse?) throws -> T) async throws -> Fetched<T> {
         let key = "\(organizationId ?? "-")\(path)"
         do {
-            let (data, _) = try await raw("GET", path, body: Optional<EmptyBody>.none, ifMatch: nil)
-            let value = try decode(T.self, data)
+            let (data, response) = try await raw("GET", path, body: Optional<EmptyBody>.none, ifMatch: nil)
+            let value = try read(data, response)
             cache?.save(data, for: key)
             return Fetched(value: value, cachedAt: nil)
         } catch let error as APIError where error.isOffline {
-            if let (data, savedAt) = cache?.load(key), let value = try? decode(T.self, data) {
+            if let (data, savedAt) = cache?.load(key), let value = try? read(data, nil) {
                 return Fetched(value: value, cachedAt: savedAt)
             }
             throw error
@@ -119,7 +147,14 @@ struct APIClient {
     }
 
     func makeRequest<B: Encodable>(_ method: String, _ path: String, body: B?, ifMatch: Int?) throws -> URLRequest {
-        var request = URLRequest(url: baseURL.appendingPathComponent(String(path.dropFirst())))
+        // appendingPathComponent would escape the "?", so the query is added after it.
+        let parts = path.split(separator: "?", maxSplits: 1)
+        var url = baseURL.appendingPathComponent(String(parts[0].dropFirst()))
+        if parts.count == 2, var c = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            c.percentEncodedQuery = String(parts[1])
+            url = c.url ?? url
+        }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         // The API writes its messages (errors, conflicts) in this language.

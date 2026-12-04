@@ -89,9 +89,9 @@ export interface EntraTokenOptions {
 const entraClaims = z.object({
   oid: z.string().min(1),
   tid: z.string().min(1),
-  email: z.email().optional(),
-  preferred_username: z.email().optional(),
-  upn: z.email().optional(),
+  email: z.string().optional(),
+  preferred_username: z.string().optional(),
+  upn: z.string().optional(),
   name: z.string().trim().min(1).optional(),
 });
 
@@ -116,9 +116,12 @@ export function entraTokens(options: EntraTokenOptions): TokenVerifier {
       if (claims.tid !== options.tenantId) {
         throw new Error('Token tenant does not match configured ENTRA_TENANT_ID.');
       }
-      const rawEmail = claims.email ?? claims.preferred_username ?? claims.upn;
+      // B2B guest accounts often carry a non-email #EXT# preferred_username alongside a real
+      // email claim, so pick the first valid email across email, preferred_username and upn.
+      const candidates = [claims.email, claims.preferred_username, claims.upn];
+      const rawEmail = candidates.find((value) => value && z.email().safeParse(value).success);
       if (!rawEmail) {
-        throw new Error('Entra token does not contain an email claim.');
+        throw new Error('Entra token does not contain a valid email claim.');
       }
       const email = rawEmail.toLowerCase();
       const name = claims.name ?? email.split('@')[0] ?? email;
@@ -156,13 +159,24 @@ async function resolveUser(db: Db, principal: VerifiedPrincipal) {
     .executeTakeFirst();
   if (linked) return linked;
 
-  const created = await db
-    .insertInto('users')
-    .values({ name: principal.name, email: principal.email, entra_oid: principal.oid })
-    .onConflict((oc) => oc.column('entra_oid').doNothing())
-    .returning(['id', 'name', 'email'])
-    .executeTakeFirst();
-  if (created) return created;
+  try {
+    const created = await db
+      .insertInto('users')
+      .values({ name: principal.name, email: principal.email, entra_oid: principal.oid })
+      .onConflict((oc) => oc.column('entra_oid').doNothing())
+      .returning(['id', 'name', 'email'])
+      .executeTakeFirst();
+    if (created) return created;
+  } catch (error) {
+    // Another Entra oid already owns this email address (unique constraint on users.email).
+    if ((error as { code?: string }).code === '23505') {
+      throw forbidden(
+        'This email address is already linked to another sign-in account. Contact an administrator.',
+        'Tämä sähköpostiosoite on jo liitetty toiseen kirjautumistiliin. Ota yhteyttä ylläpitäjään.',
+      );
+    }
+    throw error;
+  }
 
   return db
     .selectFrom('users')

@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
-import type { Overview } from '@yhteispeli/contracts';
+import { campaignListQuery, type Overview } from '@yhteispeli/contracts';
 import { permissionsFor, requirePermission } from '../auth';
 import { currentIdentity, currentUser, type Context } from '../context';
-import { campaignSummaries } from '../queries';
+import { campaignPage, campaignTotals } from '../queries';
 
 export function registerReference(app: FastifyInstance, ctx: Context) {
   app.get('/me', { config: { anyOrganization: true } }, async (req) => {
@@ -46,15 +46,19 @@ export function registerReference(app: FastifyInstance, ctx: Context) {
   app.get('/overview', async (req): Promise<Overview> => {
     const user = currentUser(req);
     requirePermission(user, 'overview:read');
-    const campaigns = await campaignSummaries(ctx.db, user);
-    const totals = { campaigns: campaigns.length, awaiting: 0, accepted: 0, declined: 0, plannedUnits: 0, supportCents: 0 };
-    for (const c of campaigns) {
-      totals.awaiting += c.replies.awaiting;
-      totals.accepted += c.replies.accepted;
-      totals.declined += c.replies.declined;
-      totals.plannedUnits += c.plannedUnits;
-      totals.supportCents += c.supportCents;
-    }
-    return { campaigns, totals };
+    // Totals cover every campaign; the list is the first page, and GET /campaigns pages on from there.
+    const [page, totals, regions] = await Promise.all([
+      campaignPage(ctx.db, user, campaignListQuery.parse({ limit: 50 }), ctx.today()),
+      campaignTotals(ctx.db, user),
+      ctx.db
+        .selectFrom('organizations')
+        .select('region')
+        .distinct()
+        .where('kind', '=', 'store')
+        .where('region', 'is not', null)
+        .orderBy('region')
+        .execute(),
+    ]);
+    return { campaigns: page.items, totals, regions: regions.map((r) => r.region!) };
   });
 }

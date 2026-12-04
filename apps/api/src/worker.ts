@@ -1,6 +1,7 @@
 // Background worker: relays transactional outbox rows to Azure Service Bus (or an
 // in-process broker locally) and runs the idempotent ordering consumer.
 // Shares the codebase and database with the API (docs/adr/0001-modular-monolith.md).
+import { telemetry } from './instrument';
 import { readWorkerConfig } from './config';
 import { createDb } from './db';
 import {
@@ -11,9 +12,6 @@ import {
   simulatedOrderClient,
   startServiceBusConsumer,
 } from './messaging';
-import { startTelemetry } from './telemetry';
-
-const telemetry = startTelemetry('yhteispeli-worker');
 
 function loadConfig() {
   try {
@@ -51,9 +49,9 @@ const consumer = useServiceBus
 
 let stopping = false;
 let timer: NodeJS.Timeout | null = null;
+let currentTick: Promise<void> | null = null;
 
-async function tick() {
-  if (stopping) return;
+async function runTick() {
   try {
     const result = await relayOutboxBatch(db, bus);
     if (result.claimed > 0) {
@@ -71,17 +69,25 @@ async function tick() {
     }
   } catch (error) {
     console.error('worker tick failed:', (error as Error).message);
-  } finally {
-    if (!stopping) {
-      timer = setTimeout(tick, config.workerPollMs);
-    }
   }
+}
+
+function scheduleNext() {
+  if (stopping) return;
+  currentTick = runTick().finally(() => {
+    currentTick = null;
+    if (!stopping) {
+      timer = setTimeout(scheduleNext, config.workerPollMs);
+    }
+  });
 }
 
 const shutdown = async () => {
   if (stopping) return;
   stopping = true;
   if (timer) clearTimeout(timer);
+  // Wait for any in-flight relay/consumer tick to finish before tearing down bus and db.
+  await currentTick;
   await consumer?.close();
   await bus.close();
   await db.destroy();
@@ -94,4 +100,4 @@ process.once('SIGTERM', shutdown);
 console.log(
   `yhteispeli-worker started (${useServiceBus ? `Azure Service Bus topic=${config.serviceBusTopic}` : 'local in-memory bus'}, poll=${config.workerPollMs}ms)`,
 );
-void tick();
+scheduleNext();

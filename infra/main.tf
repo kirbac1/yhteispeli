@@ -28,10 +28,25 @@ resource "random_string" "suffix" {
 }
 
 locals {
-  location = data.azurerm_resource_group.app.location
-  rg       = data.azurerm_resource_group.app.name
-  suffix   = random_string.suffix.result
-  tags     = { app = "yhteispeli", managed-by = "terraform" }
+  location                = data.azurerm_resource_group.app.location
+  postgres_location       = coalesce(var.postgres_location, local.location)
+  container_apps_location = coalesce(var.container_apps_location, local.location)
+  rg                      = data.azurerm_resource_group.app.name
+  suffix                  = random_string.suffix.result
+  tags                    = { app = "yhteispeli", managed-by = "terraform" }
+}
+
+# PostgreSQL gets its own global name suffix tied to its region: if a region refuses
+# creation for capacity and postgres_location moves, Azure can hold the failed server name
+# in the old region, so changing region mints a fresh name without touching Key Vault or
+# Service Bus.
+resource "random_string" "postgres_suffix" {
+  length  = 5
+  upper   = false
+  special = false
+  keepers = {
+    location = local.postgres_location
+  }
 }
 
 # --- Logs and telemetry ------------------------------------------------------------------
@@ -63,12 +78,10 @@ resource "azurerm_application_insights" "main" {
 # --- Container Apps environment ----------------------------------------------------------
 
 # Workload-profiles environment with only the Consumption profile: billed per second of use,
-# nothing for the environment itself. No virtual network: the API is reachable only from
-# inside the environment (internal ingress), and a VNet would add cost and setup for
-# nothing the demo needs yet.
+# nothing for the environment itself.
 resource "azurerm_container_app_environment" "main" {
   name                       = "cae-yhteispeli"
-  location                   = local.location
+  location                   = local.container_apps_location
   resource_group_name        = local.rg
   logs_destination           = "log-analytics"
   log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
@@ -229,8 +242,8 @@ resource "random_password" "db" {
 # setup that keeps the bill at one small server. The step up is a VNet with private access
 # (see README.md, "Hardening").
 resource "azurerm_postgresql_flexible_server" "main" {
-  name                          = "psql-yhteispeli-${local.suffix}"
-  location                      = local.location
+  name                          = "psql-yhteispeli-${random_string.postgres_suffix.result}"
+  location                      = local.postgres_location
   resource_group_name           = local.rg
   version                       = "17"
   sku_name                      = "B_Standard_B1ms"

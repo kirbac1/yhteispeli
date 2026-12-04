@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860">
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .title { font-size: 24px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 13.5px; fill: #475569; }
+      .lane-title { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lane-sub { font-size: 11px; fill: #64748b; }
+      .step-num { font-size: 12px; font-weight: 700; fill: #ffffff; }
+      .card-title { font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .card-api { font-size: 11px; font-weight: 600; fill: #0369a1; }
+      .card-text { font-size: 11.5px; fill: #334155; }
+      .badge { font-size: 10.5px; font-weight: 600; }
+      .edge { font-size: 11px; font-weight: 600; fill: #475569; }
+    </style>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="114%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="860" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="44" y="48" class="sans title">Yhteispeli — Application &amp; Integration Workflow</text>
+  <text x="44" y="72" class="sans subtitle">From campaign draft to store 3D display replies, transactional outbox, Azure Service Bus ordering, and chain oversight</text>
+
+  <!-- State Machine Bar (Top Right) -->
+  <g transform="translate(860, 28)">
+    <rect x="0" y="0" width="84" height="28" rx="14" fill="#e2e8f0" stroke="#94a3b8"/>
+    <text x="42" y="18" text-anchor="middle" class="sans badge" fill="#334155">DRAFT</text>
+    <line x1="84" y1="14" x2="112" y2="14" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+    <rect x="116" y="0" width="106" height="28" rx="14" fill="#dbeafe" stroke="#60a5fa"/>
+    <text x="169" y="18" text-anchor="middle" class="sans badge" fill="#1d4ed8">PROPOSED</text>
+    <line x1="222" y1="14" x2="250" y2="14" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+    <rect x="254" y="0" width="114" height="28" rx="14" fill="#dcfce7" stroke="#4ade80"/>
+    <text x="311" y="18" text-anchor="middle" class="sans badge" fill="#15803d">CONFIRMED</text>
+    <line x1="368" y1="14" x2="396" y2="14" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+    <rect x="400" y="0" width="136" height="28" rx="14" fill="#fef3c7" stroke="#fbbf24"/>
+    <text x="468" y="18" text-anchor="middle" class="sans badge" fill="#b45309">DISPATCHED</text>
+  </g>
+
+  <!-- ==================== SWIMLANE 1: SUPPLIER ==================== -->
+  <rect x="44" y="102" width="1352" height="178" rx="12" fill="#eff6ff" fill-opacity="0.65" stroke="#bfdbfe" stroke-width="1.5"/>
+  <rect x="44" y="102" width="154" height="178" rx="12" fill="#dbeafe"/>
+  <text x="62" y="156" class="sans lane-title" fill="#1e40af">Supplier</text>
+  <text x="62" y="176" class="sans lane-sub">Admin</text>
+  <text x="62" y="192" class="sans lane-sub">Key Account</text>
+  <text x="62" y="208" class="sans lane-sub">Viewer (RO)</text>
+
+  <!-- Step 1: Draft -->
+  <g filter="url(#shadow)">
+    <rect x="224" y="120" width="280" height="142" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+  </g>
+  <circle cx="246" cy="142" r="12" fill="#2563eb"/>
+  <text x="246" y="146" text-anchor="middle" class="sans step-num">1</text>
+  <text x="266" y="147" class="sans card-title">Create Draft Campaign</text>
+  <text x="238" y="170" class="mono card-api">POST /campaigns</text>
+  <text x="238" y="192" class="sans card-text">• Checks catalog ownership &amp; promo/support</text>
+  <text x="238" y="209" class="sans card-text">  price sanity (integer cents)</text>
+  <text x="238" y="226" class="sans card-text">• Validates reply-by &amp; campaign dates</text>
+  <text x="238" y="243" class="sans card-text">  in Helsinki calendar days + audit_log TX</text>
+
+  <!-- Step 2: Propose -->
+  <g filter="url(#shadow)">
+    <rect x="548" y="120" width="280" height="142" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+  </g>
+  <circle cx="570" cy="142" r="12" fill="#2563eb"/>
+  <text x="570" y="146" text-anchor="middle" class="sans step-num">2</text>
+  <text x="590" y="147" class="sans card-title">Propose to Stores</text>
+  <text x="562" y="170" class="mono card-api">POST /campaigns/:id/propose</text>
+  <text x="562" y="192" class="sans card-text">• Locks campaign row FOR UPDATE</text>
+  <text x="562" y="209" class="sans card-text">• Creates participations (invited, v=1)</text>
+  <text x="562" y="226" class="sans card-text">  for chosen stores/regions</text>
+  <text x="562" y="243" class="sans card-text">• Transitions draft → proposed + audit</text>
+
+  <!-- Step 4: Confirm -->
+  <g filter="url(#shadow)">
+    <rect x="896" y="120" width="474" height="142" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.8"/>
+  </g>
+  <circle cx="918" cy="142" r="12" fill="#16a34a"/>
+  <text x="918" y="146" text-anchor="middle" class="sans step-num">4</text>
+  <text x="938" y="147" class="sans card-title">Confirm Campaign + Enqueue Outbox (Single TX)</text>
+  <text x="910" y="170" class="mono card-api">POST /campaigns/:id/confirm</text>
+  <text x="910" y="192" class="sans card-text">• Locks campaign FOR UPDATE (waits for in-flight FOR SHARE replies)</text>
+  <text x="910" y="209" class="sans card-text">• Requires ≥ 1 accepted store; blocks late replies with 409</text>
+  <text x="910" y="226" class="sans card-text">• Atomic commit: status='confirmed' + outbox_events (campaign.confirmed.v1</text>
+  <text x="910" y="243" class="sans card-text">  + W3C traceparent) + audit_log</text>
+
+  <!-- ==================== SWIMLANE 2: STORE (KAUPPIAS) ==================== -->
+  <rect x="44" y="298" width="1352" height="172" rx="12" fill="#f0fdfa" fill-opacity="0.7" stroke="#99f6e4" stroke-width="1.5"/>
+  <rect x="44" y="298" width="154" height="172" rx="12" fill="#ccfbf1"/>
+  <text x="62" y="348" class="sans lane-title" fill="#0f766e">Store</text>
+  <text x="62" y="368" class="sans lane-sub">Retailer (Kauppias)</text>
+  <text x="62" y="384" class="sans lane-sub">Store Manager</text>
+  <text x="62" y="400" class="sans lane-sub">Staff (RO)</text>
+
+  <!-- Step 3: Reply -->
+  <g filter="url(#shadow)">
+    <rect x="548" y="316" width="520" height="136" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
+  </g>
+  <circle cx="570" cy="338" r="12" fill="#0d9488"/>
+  <text x="570" y="342" text-anchor="middle" class="sans step-num">3</text>
+  <text x="590" y="343" class="sans card-title">Plan Display in 3D &amp; Save Reply (Parallel per Store)</text>
+  <text x="562" y="366" class="mono card-api">PUT /campaigns/:id/participations/:storeId   If-Match: "1"</text>
+  <text x="562" y="388" class="sans card-text">• Store sees ONLY its own invitation &amp; reply (other stores' plans are isolated)</text>
+  <text x="562" y="405" class="sans card-text">• Picks shelf / end_cap / floor_stand + units (live Three.js / SceneKit preview)</text>
+  <text x="562" y="422" class="sans card-text">• Takes campaign FOR SHARE (parallel across stores); stale version → 412</text>
+  <text x="562" y="439" class="sans card-text">• Increments version, returns new ETag, writes participation_lines + audit_log</text>
+
+  <!-- Conflict / Scope callout -->
+  <g filter="url(#shadow)">
+    <rect x="1108" y="316" width="262" height="136" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+  </g>
+  <text x="1124" y="342" class="sans card-title" style="font-size:13px">Delegated People Admin</text>
+  <text x="1124" y="363" class="mono card-api">GET/PUT/DELETE /members</text>
+  <text x="1124" y="385" class="sans card-text">• Each org manages its own users</text>
+  <text x="1124" y="402" class="sans card-text">• Multi-store retailer switches</text>
+  <text x="1124" y="418" class="sans card-text">  via X-Organization-Id</text>
+  <text x="1124" y="435" class="sans card-text">• FOR UPDATE guards last admin</text>
+
+  <!-- ==================== SWIMLANE 3: ASYNC ORDERING PIPELINE ==================== -->
+  <rect x="44" y="488" width="1352" height="172" rx="12" fill="#fffbeb" fill-opacity="0.75" stroke="#fde68a" stroke-width="1.5"/>
+  <rect x="44" y="488" width="154" height="172" rx="12" fill="#fef3c7"/>
+  <text x="62" y="538" class="sans lane-title" fill="#b45309">Async</text>
+  <text x="62" y="556" class="sans lane-title" fill="#b45309">Ordering</text>
+  <text x="62" y="576" class="sans lane-sub">ca-yhteispeli-worker</text>
+  <text x="62" y="592" class="sans lane-sub">Azure Service Bus</text>
+
+  <!-- Step 5a: Outbox Relay -->
+  <g filter="url(#shadow)">
+    <rect x="224" y="506" width="320" height="136" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+  </g>
+  <circle cx="246" cy="528" r="12" fill="#d97706"/>
+  <text x="246" y="532" text-anchor="middle" class="sans step-num">5a</text>
+  <text x="268" y="533" class="sans card-title">Outbox Relay Worker</text>
+  <text x="238" y="556" class="mono card-api" style="fill:#b45309">FOR UPDATE SKIP LOCKED (60s lease)</text>
+  <text x="238" y="578" class="sans card-text">• Claims pending outbox_events in short TX</text>
+  <text x="238" y="595" class="sans card-text">• Publishes to Service Bus topic outside TX</text>
+  <text x="238" y="612" class="sans card-text">  with Managed Identity + traceparent</text>
+  <text x="238" y="629" class="sans card-text">• Marks published_at (or DLQ after 5 fails)</text>
+
+  <!-- Step 5b: Service Bus -->
+  <g filter="url(#shadow)">
+    <rect x="588" y="506" width="268" height="136" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+  </g>
+  <circle cx="610" cy="528" r="12" fill="#d97706"/>
+  <text x="610" y="532" text-anchor="middle" class="sans step-num">5b</text>
+  <text x="632" y="533" class="sans card-title">Azure Service Bus</text>
+  <text x="602" y="556" class="mono card-api" style="fill:#b45309">topic: campaign-events</text>
+  <text x="602" y="578" class="sans card-text">• Subscription: ordering</text>
+  <text x="602" y="595" class="sans card-text">• At-least-once delivery (peekLock)</text>
+  <text x="602" y="612" class="sans card-text">• Explicit complete / abandon / DLQ</text>
+  <text x="602" y="629" class="sans card-text">• Ready for extra subscribers (e.g. alerts)</text>
+
+  <!-- Step 5c: Idempotent Consumer -->
+  <g filter="url(#shadow)">
+    <rect x="900" y="506" width="470" height="136" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+  </g>
+  <circle cx="922" cy="528" r="12" fill="#d97706"/>
+  <text x="922" y="532" text-anchor="middle" class="sans step-num">5c</text>
+  <text x="944" y="533" class="sans card-title">Idempotent Ordering Consumer + DLQ Replay</text>
+  <text x="914" y="556" class="mono card-api" style="fill:#b45309">processed_messages + order_dispatches</text>
+  <text x="914" y="578" class="sans card-text">• Checks processed_messages (redelivery = safe no-op)</text>
+  <text x="914" y="595" class="sans card-text">• Dispatches accepted stores only via OrderClient (outside TX)</text>
+  <text x="914" y="612" class="sans card-text">• Records external_order_ref in order_dispatches (per store)</text>
+  <text x="914" y="629" class="sans card-text">• Exhausted retries → dead_letter_messages + atomic replayDeadLetter</text>
+
+  <!-- ==================== SWIMLANE 4: CHAIN OFFICE & VISIBILITY ==================== -->
+  <rect x="44" y="678" width="1352" height="146" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="44" y="678" width="154" height="146" rx="12" fill="#e2e8f0"/>
+  <text x="62" y="726" class="sans lane-title" fill="#334155">Chain Office</text>
+  <text x="62" y="746" class="sans lane-sub">Chain Admin</text>
+  <text x="62" y="762" class="sans lane-sub">Category Manager</text>
+  <text x="62" y="778" class="sans lane-sub">(scoped categories)</text>
+
+  <!-- Step 6: Overview & Dispatches -->
+  <g filter="url(#shadow)">
+    <rect x="224" y="696" width="540" height="110" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+  </g>
+  <circle cx="246" cy="718" r="12" fill="#334155"/>
+  <text x="246" y="722" text-anchor="middle" class="sans step-num">6</text>
+  <text x="266" y="723" class="sans card-title">Chain Oversight &amp; Scoped Order Visibility</text>
+  <text x="238" y="746" class="mono card-api">GET /overview  ·  GET /campaigns/:id/dispatches</text>
+  <text x="238" y="768" class="sans card-text">• Chain sees proposed &amp; confirmed totals (never drafts or cancelled)</text>
+  <text x="238" y="785" class="sans card-text">• Category manager sees only campaigns matching their assigned categories</text>
+
+  <!-- Visibility Summary Matrix -->
+  <g filter="url(#shadow)">
+    <rect x="804" y="696" width="566" height="110" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+  </g>
+  <text x="820" y="722" class="sans card-title" style="font-size:13px">Who Sees What on Dispatches &amp; Totals</text>
+  <text x="820" y="745" class="sans card-text">• <tspan font-weight="700">Supplier:</tspan> own campaigns, all store replies &amp; order dispatches</text>
+  <text x="820" y="766" class="sans card-text">• <tspan font-weight="700">Store:</tspan> invited campaigns only, strictly own reply &amp; own dispatch (never peers)</text>
+  <text x="820" y="787" class="sans card-text">• <tspan font-weight="700">Chain:</tspan> all non-draft campaigns, totals &amp; dispatches (filtered by category scope)</text>
+
+  <!-- ==================== FLOW ARROWS ==================== -->
+  <!-- 1 -> 2 -->
+  <line x1="504" y1="191" x2="544" y2="191" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- 2 -> 3 (down to Store lane) -->
+  <line x1="688" y1="262" x2="688" y2="312" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="700" y="291" class="sans edge">invitations</text>
+
+  <!-- 3 -> 4 (up to Supplier confirm) -->
+  <path d="M 960 316 L 960 266" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="970" y="291" class="sans edge">accepted replies</text>
+
+  <!-- 4 -> 5a (from Confirm outbox down to Outbox Relay) -->
+  <path d="M 1084 262 L 1084 478 L 384 478 L 384 502" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="400" y="472" class="sans edge" fill="#b45309">outbox_events row (same TX)</text>
+
+  <!-- 5a -> 5b -->
+  <line x1="544" y1="574" x2="584" y2="574" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <!-- 5b -> 5c -->
+  <line x1="856" y1="574" x2="896" y2="574" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <!-- 5c -> 6 (down to Chain Office) -->
+  <path d="M 1135 642 L 1135 668 L 494 668 L 494 692" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="510" y="663" class="sans edge">dispatched orders &amp; totals</text>
+</svg>

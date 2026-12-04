@@ -14,6 +14,8 @@ export interface SeedOptions {
   stores: number;
   today: string;
   demoCampaigns: boolean;
+  // Generated campaigns on top of the named demo ones, for chain-scale lists.
+  campaigns?: number;
   seed?: number;
 }
 
@@ -112,14 +114,18 @@ export async function seed(db: Db, options: SeedOptions): Promise<SeedResult> {
     const j = Math.floor(random() * (i + 1));
     [combos[i], combos[j]] = [combos[j]!, combos[i]!];
   }
-  if (options.suppliers > combos.length) throw new Error(`At most ${combos.length} suppliers can be generated.`);
 
   let gtin = 1;
+  const byName = new Intl.Collator('fi', { numeric: true });
   // Alphabetical, so the supplier with the demo campaigns is the first one in the sign-in list.
-  const chosen = combos.slice(0, options.suppliers).sort((a, b) => `${a[0]} ${a[1]}`.localeCompare(`${b[0]} ${b[1]}`, 'fi'));
-  const suppliers = chosen.map(([prefix, kind]) => {
+  // Past the prefix and category combinations, names repeat with a number: "Järviseudun Meijeri 2".
+  const chosen = Array.from({ length: options.suppliers }, (_, i) => {
+    const [prefix, kind] = combos[i % combos.length]!;
+    const round = Math.floor(i / combos.length);
+    return { prefix, kind, name: round ? `${prefix} ${kind} ${round + 1}` : `${prefix} ${kind}` };
+  }).sort((a, b) => byName.compare(a.name, b.name));
+  const suppliers = chosen.map(({ prefix, kind, name }) => {
     const orgId = randomUUID();
-    const name = `${prefix} ${kind}`;
     orgs.push({ id: orgId, kind: 'supplier', name, region: null });
     const supplier = { orgId, userId: person(orgId, 'admin'), name, category: CATEGORIES[kind]!.category, productIds: [] as string[] };
     for (const [item, price] of CATEGORIES[kind]!.items) {
@@ -173,21 +179,98 @@ export async function seed(db: Db, options: SeedOptions): Promise<SeedResult> {
   };
 
   await db.transaction().execute(async (trx) => {
-    await trx.insertInto('organizations').values(orgs).execute();
-    await trx.insertInto('users').values(users).execute();
-    await trx.insertInto('memberships').values(memberships).execute();
-    if (products.length) await trx.insertInto('products').values(products).execute();
+    await insertAll(trx, 'organizations', orgs);
+    await insertAll(trx, 'users', users);
+    await insertAll(trx, 'memberships', memberships);
+    await insertAll(trx, 'products', products);
   });
 
   const result = { chain, suppliers, stores, people };
   if (options.demoCampaigns) await seedDemoCampaigns(db, result, options.today, random);
+  if (options.campaigns) await seedManyCampaigns(db, result, options.today, random, options.campaigns);
   return result;
 }
 
-// Three campaigns in different states, so every view has something to show.
+// Postgres takes at most 65,535 parameters in one statement, so large seeds go in batches.
+async function insertAll<T extends keyof Database>(db: Db, table: T, rows: Insertable<Database[T]>[], batch = 1000) {
+  for (let i = 0; i < rows.length; i += batch) {
+    await db.insertInto(table).values(rows.slice(i, i + batch) as never).execute();
+  }
+}
+
+const THEMES = [
+  'spring week', 'weekend offer', 'new flavours', 'family pack', 'autumn days', 'local favourites', 'grill season',
+  'school start', 'price drop week', 'Christmas week', 'new year', 'January deals', 'Easter table', 'summer cottage',
+];
+
+// Chain-scale volume: campaigns from many suppliers, each offered to the stores of one to three
+// regions, in every state. Uptake varies, so "most popular" has something to rank.
+async function seedManyCampaigns(db: Db, data: SeedResult, today: string, random: () => number, count: number) {
+  const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]!;
+  const regions = Object.keys(REGIONS);
+  const storesByRegion = new Map(regions.map((r) => [r, data.stores.filter((s) => s.region === r)]));
+  const prices = new Map(
+    (await db.selectFrom('products').select(['id', 'list_price_cents']).execute()).map((p) => [p.id, p.list_price_cents]),
+  );
+  const campaigns: Insertable<Database['campaigns']>[] = [];
+  const campaignProducts: Insertable<Database['campaign_products']>[] = [];
+  const participations: Insertable<Database['participations']>[] = [];
+  const lines: Insertable<Database['participation_lines']>[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const supplier = pick(data.suppliers);
+    const roll = random();
+    // 45 % open, 25 % confirmed, 5 % closed unconfirmed, 5 % cancelled, 20 % drafts.
+    const kind = roll < 0.45 ? 'open' : roll < 0.7 ? 'confirmed' : roll < 0.75 ? 'lapsed' : roll < 0.8 ? 'cancelled' : 'draft';
+    const replyBy = kind === 'open' || kind === 'draft' ? addDays(today, Math.floor(random() * 21)) : addDays(today, -1 - Math.floor(random() * 30));
+    const startsOn = addDays(replyBy, 5 + Math.floor(random() * 10));
+    const status = kind === 'open' || kind === 'lapsed' ? 'proposed' : kind;
+    const id = randomUUID();
+    campaigns.push({ id, supplier_id: supplier.orgId, title: `${supplier.name}: ${pick(THEMES)}`, starts_on: startsOn, ends_on: addDays(startsOn, 4 + Math.floor(random() * 10)), reply_by: replyBy, status });
+    const productIds = supplier.productIds.slice(0, 1 + Math.floor(random() * 3));
+    for (const productId of productIds) {
+      const list = prices.get(productId)!;
+      campaignProducts.push({ campaign_id: id, product_id: productId, promo_price_cents: Math.round((list * (0.7 + random() * 0.2)) / 5) * 5, support_cents_per_unit: Math.round(list * (0.05 + random() * 0.2)) });
+    }
+    if (kind === 'draft') continue;
+
+    const shuffled = [...regions].sort(() => random() - 0.5);
+    const invited = shuffled.slice(0, 1 + Math.floor(random() * 3)).flatMap((r) => storesByRegion.get(r) ?? []);
+    // Some campaigns land well and some do not; open ones are still collecting replies.
+    const appeal = random() * (kind === 'confirmed' ? 0.8 : 0.55);
+    for (const store of invited) {
+      const r = random();
+      const answered = kind === 'open' ? random() < 0.6 : true;
+      const reply = !answered ? 'invited' : r < appeal ? 'accepted' : kind === 'confirmed' || r < appeal + 0.3 ? 'declined' : 'invited';
+      participations.push({
+        campaign_id: id,
+        store_id: store.orgId,
+        status: reply,
+        display: reply === 'accepted' ? pick(['shelf', 'end_cap', 'floor_stand'] as const) : null,
+        responded_at: reply === 'invited' ? null : new Date(),
+        responded_by: reply === 'invited' ? null : store.userId,
+      });
+      if (reply === 'accepted') {
+        for (const productId of productIds) {
+          lines.push({ campaign_id: id, store_id: store.orgId, product_id: productId, planned_units: 12 * (1 + Math.floor(random() * 10)) });
+        }
+      }
+    }
+  }
+
+  await db.transaction().execute(async (trx) => {
+    await insertAll(trx, 'campaigns', campaigns);
+    await insertAll(trx, 'campaign_products', campaignProducts);
+    await insertAll(trx, 'participations', participations);
+    await insertAll(trx, 'participation_lines', lines);
+  });
+}
+
+// Campaigns in different states, so every view has something to show, and several open to every
+// region, so each store has a list of offers to weigh rather than a single invitation.
 async function seedDemoCampaigns(db: Db, data: SeedResult, today: string, random: () => number) {
-  const [first, second] = data.suppliers;
-  if (!first || !second) return;
+  const [first, second, third, fourth] = data.suppliers;
+  if (!first || !second || !third || !fourth) return;
   const regions = Object.keys(REGIONS);
   const prices = new Map(
     (await db.selectFrom('products').select(['id', 'list_price_cents']).execute()).map((p) => [p.id, p.list_price_cents]),
@@ -197,6 +280,9 @@ async function seedDemoCampaigns(db: Db, data: SeedResult, today: string, random
     { supplier: first, title: `${first.name}: spring week`, status: 'proposed', replyBy: addDays(today, 5), startsOn: addDays(today, 12), days: 6, regions: regions.slice(0, 2), accept: 0.45, decline: 0.15 },
     { supplier: second, title: `${second.name}: weekend offer`, status: 'confirmed', replyBy: addDays(today, -10), startsOn: addDays(today, -3), days: 6, regions: regions.slice(2, 4), accept: 0.7, decline: 0.3 },
     { supplier: first, title: `${first.name}: midsummer`, status: 'draft', replyBy: addDays(today, 30), startsOn: addDays(today, 40), days: 5, regions: [], accept: 0, decline: 0 },
+    { supplier: third, title: `${third.name}: Christmas week`, status: 'proposed', replyBy: addDays(today, 3), startsOn: addDays(today, 14), days: 7, regions, accept: 0.2, decline: 0.05 },
+    { supplier: fourth, title: `${fourth.name}: new year`, status: 'proposed', replyBy: addDays(today, 10), startsOn: addDays(today, 27), days: 7, regions, accept: 0, decline: 0 },
+    { supplier: second, title: `${second.name}: January deals`, status: 'proposed', replyBy: addDays(today, 14), startsOn: addDays(today, 35), days: 14, regions, accept: 0, decline: 0 },
   ];
 
   for (const plan of plans) {
@@ -264,8 +350,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const db = createDb(url);
   try {
     await resetData(db);
-    const result = await seed(db, { suppliers: 40, stores: 300, today: helsinkiDate(new Date()), demoCampaigns: true });
-    console.log(`seeded 1 chain office, ${result.suppliers.length} suppliers, ${result.stores.length} stores, their people and 3 demo campaigns`);
+    // About the chain's real scale: some 1,000 stores and tens of thousands of suppliers.
+    const options = { suppliers: 39_000, stores: 1_000, campaigns: 2_000, today: helsinkiDate(new Date()), demoCampaigns: true };
+    const result = await seed(db, options);
+    console.log(
+      `seeded 1 chain office, ${result.suppliers.length} suppliers, ${result.stores.length} stores, their people, ` +
+        `the demo campaigns and ${options.campaigns} more`,
+    );
   } catch (error) {
     console.error(`Seeding failed: ${(error as Error).message}`);
     console.error('Is Postgres running ("npm run db:up") and migrated ("npm run db:migrate")?');

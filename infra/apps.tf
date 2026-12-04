@@ -33,17 +33,19 @@ resource "azurerm_container_app" "api" {
     identity = local.identity
   }
 
-  # Key Vault references, versionless: the app reads the current value, and picks up a
-  # rotated one at its next restart.
+  # Key Vault references in Standard environments; encrypted inline Container App secrets
+  # when Azure caps the subscription to Express mode (ExpressKeyVaultSecretsNotSupported).
   secret {
     name                = "database-url"
-    key_vault_secret_id = azurerm_key_vault_secret.database_url.versionless_id
-    identity            = local.identity
+    key_vault_secret_id = var.express_environment ? null : azurerm_key_vault_secret.database_url.versionless_id
+    identity            = var.express_environment ? null : local.identity
+    value               = var.express_environment ? local.database_url : null
   }
   secret {
     name                = "dev-auth-secret"
-    key_vault_secret_id = azurerm_key_vault_secret.dev_auth_secret.versionless_id
-    identity            = local.identity
+    key_vault_secret_id = var.express_environment ? null : azurerm_key_vault_secret.dev_auth_secret.versionless_id
+    identity            = var.express_environment ? null : local.identity
+    value               = var.express_environment ? random_password.dev_auth_secret.result : null
   }
   secret {
     name  = "appinsights-connection-string"
@@ -51,10 +53,10 @@ resource "azurerm_container_app" "api" {
   }
 
   ingress {
-    external_enabled           = !var.deploy_web
+    external_enabled           = !var.deploy_web || var.express_environment
     target_port                = 4000
-    transport                  = var.deploy_web ? "http" : "auto"
-    allow_insecure_connections = var.deploy_web
+    transport                  = var.deploy_web && !var.express_environment ? "http" : "auto"
+    allow_insecure_connections = var.deploy_web && !var.express_environment
 
     traffic_weight {
       latest_revision = true
@@ -194,11 +196,11 @@ resource "azurerm_container_app" "web" {
       cpu    = 0.25
       memory = "0.5Gi"
 
-      # Read per request by the /api route handler. The app name resolves inside the
-      # environment; port 80 reaches the API's target port.
+      # Read per request by the /api route handler. In Standard mode the short app name
+      # resolves over internal HTTP; in Express mode (HTTPS-only ingress) use the internal FQDN.
       env {
         name  = "API_URL"
-        value = "http://${azurerm_container_app.api.name}"
+        value = var.express_environment ? "https://${azurerm_container_app.api.ingress[0].fqdn}" : "http://${azurerm_container_app.api.name}"
       }
       env {
         name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"
@@ -254,8 +256,9 @@ resource "azurerm_container_app" "worker" {
 
   secret {
     name                = "database-url"
-    key_vault_secret_id = azurerm_key_vault_secret.database_url.versionless_id
-    identity            = local.identity
+    key_vault_secret_id = var.express_environment ? null : azurerm_key_vault_secret.database_url.versionless_id
+    identity            = var.express_environment ? null : local.identity
+    value               = var.express_environment ? local.database_url : null
   }
   secret {
     name  = "appinsights-connection-string"
@@ -317,8 +320,10 @@ resource "azurerm_container_app" "worker" {
 # and waits for it. Migrations are idempotent (each file once, in a transaction), so a
 # rerun is harmless. Billed only while it runs, for seconds.
 resource "azurerm_container_app_job" "migrate" {
+  count = var.express_environment ? 0 : 1
+
   name                         = "caj-yhteispeli-migrate"
-  location                     = local.location
+  location                     = local.container_apps_location
   resource_group_name          = local.rg
   container_app_environment_id = azurerm_container_app_environment.main.id
   workload_profile_name        = "Consumption"
@@ -369,10 +374,10 @@ resource "azurerm_container_app_job" "migrate" {
 # visitors did is gone by morning and the demo campaigns' dates stay current. The deploy
 # workflow can also start it on demand (reset_demo_data), which the first deploy needs.
 resource "azurerm_container_app_job" "demo_reset" {
-  count = var.public_demo ? 1 : 0
+  count = var.public_demo && !var.express_environment ? 1 : 0
 
   name                         = "caj-yhteispeli-demo-reset"
-  location                     = local.location
+  location                     = local.container_apps_location
   resource_group_name          = local.rg
   container_app_environment_id = azurerm_container_app_environment.main.id
   workload_profile_name        = "Consumption"

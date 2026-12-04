@@ -1,10 +1,8 @@
+import { telemetry } from './instrument';
 import { buildApp } from './app';
 import { devTokens, entraTokens } from './auth';
 import { readConfig } from './config';
 import { createDb } from './db';
-import { startTelemetry } from './telemetry';
-
-const telemetry = startTelemetry('yhteispeli-api');
 
 function loadConfig() {
   try {

@@ -5,13 +5,14 @@ import XCTest
 final class StubLoader: HTTPLoader, @unchecked Sendable {
     var requests: [URLRequest] = []
     var answer: (URLRequest) throws -> (Int, String)
+    var headers: [String: String] = [:]
 
     init(_ answer: @escaping (URLRequest) throws -> (Int, String)) { self.answer = answer }
 
     func load(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         requests.append(request)
         let (status, body) = try answer(request)
-        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers.merging(["Content-Type": "application/json"]) { a, _ in a })!
         return (Data(body.utf8), response)
     }
 }
@@ -129,6 +130,73 @@ final class APIClientTests: XCTestCase {
         } catch let e as APIError {
             XCTAssertTrue(e.isOffline)
         }
+    }
+
+    private let summaryJSON = """
+    {"id":"c1","title":"Metsolan Meijeri: autumn days","status":"proposed","startsOn":"2026-12-15","endsOn":"2026-12-21",
+     "replyBy":"2026-12-08","supplier":{"id":"s","name":"Metsolan Meijeri"},"replies":{"awaiting":1,"accepted":0,"declined":0},
+     "plannedUnits":0,"supportCents":0,"offer":{"productCount":2,"categories":["dairy"],"maxSupportCentsPerUnit":26},
+     "reach":{"regions":["Pirkanmaa","Uusimaa"],"stores":628,"joined":204}}
+    """
+
+    func testACampaignPageSendsTheSearchAndReadsTheTotal() async throws {
+        let loader = StubLoader { _ in (200, "[\(self.summaryJSON)]") }
+        loader.headers = ["X-Total-Count": "246"]
+        var query = CampaignQuery(text: " Meijeri & co+ ", category: "dairy", region: "Pohjois-Savo", state: .open, sort: .popular)
+        query.offset = 30
+        let page = try await client(loader).campaigns(query).value
+
+        let url = try XCTUnwrap(loader.requests.first?.url)
+        XCTAssertEqual(url.path, "/campaigns")
+        // A bare "+" would reach the server as a space.
+        XCTAssertTrue(url.query!.contains("q=Meijeri%20%26%20co%2B"), url.query!)
+        let items = Dictionary(uniqueKeysWithValues: URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.map { ($0.name, $0.value!) })
+        XCTAssertEqual(items, ["q": "Meijeri & co+", "category": "dairy", "region": "Pohjois-Savo", "state": "open", "sort": "popular",
+                               "limit": "30", "offset": "30"])
+        XCTAssertEqual(page.total, 246)
+        XCTAssertEqual(page.items.first?.offer?.maxSupportCentsPerUnit, 26)
+        XCTAssertEqual(page.items.first?.reach?.joined, 204)
+    }
+
+    func testAllCampaignsAndNoSearchLeaveThoseOut() async throws {
+        let loader = StubLoader { _ in (200, "[]") }
+        _ = try await client(loader).campaigns(CampaignQuery(text: "   "))
+        XCTAssertEqual(loader.requests.first?.url?.absoluteString, "http://127.0.0.1:4000/campaigns?sort=replyBy&limit=30&offset=0")
+    }
+
+    func testAPageFromTheDeviceOffersNoMore() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let cache = ResponseCache(folder: folder)
+        defer { cache.clear() }
+        let online = StubLoader { _ in (200, "[\(self.summaryJSON)]") }
+        online.headers = ["X-Total-Count": "246"]
+        _ = try await client(online, cache: cache).campaigns(CampaignQuery())
+        let offline = StubLoader { _ in throw URLError(.notConnectedToInternet) }
+        let copy = try await client(offline, cache: cache).campaigns(CampaignQuery())
+        XCTAssertNotNil(copy.cachedAt)
+        XCTAssertEqual(copy.value.items.count, 1)
+        XCTAssertEqual(copy.value.total, 1)
+    }
+
+    func testASummaryCachedByAnOlderBuildStillOpens() throws {
+        let old = #"{"id":"c1","title":"T","status":"proposed","startsOn":"2026-12-15","endsOn":"2026-12-21","replyBy":"2026-12-08","supplier":{"id":"s","name":"S"},"replies":{"awaiting":1,"accepted":0,"declined":0},"plannedUnits":0,"supportCents":0}"#
+        let summary = try JSONDecoder().decode(CampaignSummary.self, from: Data(old.utf8))
+        XCTAssertNil(summary.offer)
+        XCTAssertNil(summary.reach)
+    }
+
+    func testPeopleAreSearchedOnTheServer() async throws {
+        let loader = StubLoader { _ in
+            (200, #"{"supplier":[],"store":[{"userId":"u","userName":"Mira","organizationId":"o","organization":"Ruokapiste Espoo 1","role":"retailer","region":"Uusimaa"}],"chain":[],"matches":{"supplier":0,"store":11,"chain":0}}"#)
+        }
+        let users = try await APIClient(baseURL: URL(string: "http://127.0.0.1:4000")!, loader: loader).devUsers(search: "espoo 1")
+        XCTAssertEqual(loader.requests.first?.url?.absoluteString, "http://127.0.0.1:4000/dev/users?q=espoo%201")
+        XCTAssertEqual(users.matches(.store), 11)
+        _ = try await APIClient(baseURL: URL(string: "http://127.0.0.1:4000")!, loader: loader).devUsers()
+        XCTAssertEqual(loader.requests.last?.url?.absoluteString, "http://127.0.0.1:4000/dev/users")
+        // An older API sends no totals: the list is all there is.
+        let old = try JSONDecoder().decode(DevUsers.self, from: Data(#"{"supplier":[],"store":[],"chain":[]}"#.utf8))
+        XCTAssertEqual(old.matches(.store), 0)
     }
 
     func testBaseURLComesFromTheBuildSettingWithALocalFallbackInDebug() {

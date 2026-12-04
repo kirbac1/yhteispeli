@@ -73,6 +73,10 @@ describe('the whole flow', () => {
 
     const overview = await t.as(t.data.chain, 'GET', '/overview');
     expect(overview.body.totals).toEqual({ campaigns: 1, awaiting: 1, accepted: 1, declined: 1, plannedUnits: 36, supportCents: 1080 });
+    // The region filter offers each region that has a store, once and in order.
+    const stores = await t.db.selectFrom('organizations').select('region').where('kind', '=', 'store').execute();
+    expect(overview.body.regions).toEqual([...new Set(stores.map((s) => s.region))].sort());
+    expect(overview.body.regions.length).toBeGreaterThan(0);
 
     const log = await t.db.selectFrom('audit_log').select('action').where('campaign_id', '=', id).orderBy('id').execute();
     expect(log.map((l) => l.action)).toEqual(['created', 'proposed', 'accepted', 'declined', 'confirmed']);
@@ -85,6 +89,78 @@ describe('the whole flow', () => {
     expect(changed.body).toMatchObject({ version: 3, lines: [{ plannedUnits: 48 }] });
     const declined = await reply(0, id, { status: 'declined' }, '3');
     expect(declined.body).toMatchObject({ status: 'declined', display: null, lines: [] });
+  });
+});
+
+describe('long lists', () => {
+  async function invite(title: string, replyIn: number, storeIndexes: number[], by = supplier()) {
+    const created = await t.as(by, 'POST', '/campaigns', {
+      title,
+      replyBy: day(replyIn),
+      startsOn: day(replyIn + 5),
+      endsOn: day(replyIn + 10),
+      products: by.productIds.slice(0, 1).map((productId) => ({ productId, promoPriceCents: 90, supportCentsPerUnit: 30 })),
+    });
+    const id = created.body.id as string;
+    const res = await t.as(by, 'POST', `/campaigns/${id}/propose`, { storeIds: storeIndexes.map((i) => store(i).orgId) });
+    expect(res.status).toBe(200);
+    return id;
+  }
+  const list = (query: string) => t.as(store(0), 'GET', `/campaigns?${query}`);
+  const titles = (res: { body: { title: string }[] }) => res.body.map((c) => c.title);
+
+  it('pages a store\'s list soonest reply first and gives the total', async () => {
+    await invite('Later', 9, [0]);
+    await invite('Soonest', 2, [0]);
+    await invite('Middle', 5, [0]);
+
+    const first = await list('sort=replyBy&limit=2');
+    expect(titles(first)).toEqual(['Soonest', 'Middle']);
+    expect(first.headers['x-total-count']).toBe('3');
+    const rest = await list('sort=replyBy&limit=2&offset=2');
+    expect(titles(rest)).toEqual(['Later']);
+    expect(rest.headers['x-total-count']).toBe('3');
+  });
+
+  it('searches titles and supplier names, and filters by category and reply', async () => {
+    const dairy = await invite('Cheese days', 4, [0]);
+    await invite('Bread week', 6, [0], otherSupplier());
+
+    expect(titles(await list('q=chee'))).toEqual(['Cheese days']);
+    expect(titles(await list(`q=${encodeURIComponent(otherSupplier().name.slice(0, 6))}`))).toEqual(['Bread week']);
+    // A % in the search is a character, not a wildcard.
+    expect(titles(await list('q=%25'))).toEqual([]);
+    expect(titles(await list(`category=${supplier().category}`))).toEqual(['Cheese days']);
+
+    await reply(0, dairy, acceptBody([24]));
+    expect(titles(await list('state=awaiting'))).toEqual(['Bread week']);
+    expect(titles(await list('state=replied'))).toEqual(['Cheese days']);
+    expect(titles(await list('state=closed'))).toEqual([]);
+  });
+
+  it('ranks by how many stores joined and filters by region, never naming the other stores', async () => {
+    const popular = await invite('Popular', 6, [0, 1, 2]);
+    await invite('Quiet', 3, [0, 1]);
+    await reply(1, popular, acceptBody([12]));
+    await reply(2, popular, acceptBody([12]));
+
+    const ranked = await list('sort=popular');
+    expect(titles(ranked)).toEqual(['Popular', 'Quiet']);
+    expect(ranked.body[0]).toMatchObject({
+      reach: { stores: 3, joined: 2, regions: [store(0).region] },
+      replies: { awaiting: 1, accepted: 0, declined: 0 },
+      plannedUnits: 0,
+    });
+    expect(JSON.stringify(ranked.body)).not.toContain(store(1).orgId);
+
+    expect(titles(await list(`region=${encodeURIComponent(store(0).region)}&sort=replyBy`))).toEqual(['Quiet', 'Popular']);
+    expect(titles(await list('region=Lappi'))).toEqual([]);
+  });
+
+  it('refuses a page size it will not serve', async () => {
+    expect((await list('limit=0')).status).toBe(400);
+    expect((await list('limit=201')).status).toBe(400);
+    expect((await list('sort=cheapest')).status).toBe(400);
   });
 });
 
@@ -104,6 +180,25 @@ describe('who sees what', () => {
 
     expect((await t.as(store(3), 'GET', '/campaigns')).body).toEqual([]);
     expect((await t.as(store(3), 'GET', `/campaigns/${id}`)).status).toBe(404);
+  });
+
+  it('shows a store what a campaign offers before it replies', async () => {
+    const [a, b] = supplier().productIds;
+    const created = await createCampaign({
+      products: [
+        { productId: a, promoPriceCents: 90, supportCentsPerUnit: 30 },
+        { productId: b, promoPriceCents: 120, supportCentsPerUnit: 45 },
+      ],
+    });
+    const id = created.body.id as string;
+    await t.as(supplier(), 'POST', `/campaigns/${id}/propose`, { storeIds: [store(0).orgId] });
+
+    const [row] = (await t.as(store(0), 'GET', '/campaigns')).body;
+    expect(row).toMatchObject({
+      id,
+      plannedUnits: 0,
+      offer: { productCount: 2, categories: [supplier().category], maxSupportCentsPerUnit: 45 },
+    });
   });
 
   it("hides one supplier's campaigns from another, and drafts from the chain office", async () => {

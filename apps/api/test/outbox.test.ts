@@ -182,8 +182,8 @@ describe('transactional outbox and ordering consumer', () => {
     expect(dispatches.body[0].status).toBe('dispatched');
   });
 
-  it('dead-letters an outbox row if the message broker stays unreachable', async () => {
-    await createAndConfirm([0]);
+  it('dead-letters an outbox row if the message broker stays unreachable, and replay is atomic and recoverable', async () => {
+    const campaignId = await createAndConfirm([0]);
     const brokenBus = {
       async publish() {
         throw new Error('Service Bus timeout');
@@ -199,5 +199,31 @@ describe('transactional outbox and ordering consumer', () => {
     const dlq = await t.db.selectFrom('dead_letter_messages').selectAll().execute();
     expect(dlq).toHaveLength(1);
     expect(dlq[0]!.consumer).toBe('outbox-relay');
+
+    // A failed replay rolls back replayed_at so the operator can retry later.
+    await expect(replayDeadLetter(t.db, brokenBus, dlq[0]!.id)).rejects.toThrow(/Service Bus timeout/);
+    const stillOpen = await t.db
+      .selectFrom('dead_letter_messages')
+      .select('replayed_at')
+      .where('id', '=', dlq[0]!.id)
+      .executeTakeFirstOrThrow();
+    expect(stillOpen.replayed_at).toBeNull();
+
+    // Two concurrent replay calls publish exactly once and update outbox_events.
+    const bus = new InMemoryBus();
+    const [ok1, ok2] = await Promise.all([
+      replayDeadLetter(t.db, bus, dlq[0]!.id),
+      replayDeadLetter(t.db, bus, dlq[0]!.id),
+    ]);
+    expect([ok1, ok2].sort()).toEqual([false, true]);
+    expect(bus.published).toHaveLength(1);
+
+    const outbox = await t.db
+      .selectFrom('outbox_events')
+      .select(['published_at', 'dead_lettered_at'])
+      .where('aggregate_id', '=', campaignId)
+      .executeTakeFirstOrThrow();
+    expect(outbox.published_at).not.toBeNull();
+    expect(outbox.dead_lettered_at).toBeNull();
   });
 });

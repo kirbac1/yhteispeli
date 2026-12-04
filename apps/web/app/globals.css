@@ -117,7 +117,8 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 .chip.draft { background: var(--gray-bg); }
 .chip.brand { background: var(--brand-tint); color: var(--brand-dark); }
 
-.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 22px 0; }
+/* At chain scale the figures run to millions: tiles wrap onto another row rather than spill. */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 22px 0; }
 .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
 .stat::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--line); }
 .stat.green::before { background: var(--green); }
@@ -125,7 +126,8 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 .stat.sun::before { background: #f3b500; }
 .stat.coral::before { background: var(--brand); }
 .stat .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
-.stat .value { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat .value { font-size: clamp(1.1rem, 2.2vw, 1.45rem); white-space: nowrap; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat .replybar { white-space: normal; }
 
 .replybar { display: flex; flex-direction: column; gap: 5px; min-width: 160px; }
 .replybar .bar { display: flex; height: 8px; border-radius: 4px; background: var(--amber-bg); overflow: hidden; }
@@ -220,6 +222,28 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 .lang-switch button[aria-pressed='true'] { background: var(--brand); color: #fff; }
 .lang-switch button:not([aria-pressed='true']):hover { color: var(--ink, #1d1d1b); background: rgba(0, 0, 0, 0.05); }
 
+.people-search { width: 100%; max-width: 520px; margin: 0 0 16px; }
+
+/* Long campaign lists: tabs, search and filters, cards, show more */
+/* One line of tabs that scrolls sideways on a phone rather than wrapping under the underline. */
+.tabs { display: flex; gap: 6px; margin: 0 0 14px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs button { flex: none; white-space: nowrap; background: none; color: var(--muted); border-radius: 0; padding: 10px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+.tabs button:hover:not(:disabled) { background: none; color: var(--ink); }
+.tabs button.active { color: var(--ink); border-bottom-color: var(--brand); }
+.tabs .count { margin-left: 8px; background: var(--brand-tint); color: var(--brand-dark); border-radius: 999px; padding: 1px 8px; font-size: 0.8rem; }
+.list-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.list-tools input[type='search'] { flex: 1 1 240px; min-width: 0; }
+.list-tools select { flex: 0 1 auto; min-width: 0; }
+.campaign-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.campaign-card { padding: 16px 18px; display: grid; gap: 6px; }
+.campaign-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.campaign-card-title { font-weight: 700; font-size: 1.05rem; color: var(--ink); }
+.campaign-card-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.92rem; color: var(--ink-2); }
+.campaign-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 4px; }
+.campaign-card .soon { color: var(--brand-dark); }
+.small-button { padding: 7px 14px; font-size: 0.9rem; }
+.list-more { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 8px; }
+
 /* Phones: the signed-in header wraps onto a second line instead of pushing the language switch
    and Sign out past the right edge. */
 @media (max-width: 600px) {
@@ -227,4 +251,7 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
   .top .lang-switch { margin: 0; }
   /* Wide tables scroll inside their own box instead of widening the page. */
   table { display: block; overflow-x: auto; }
+  /* Search on its own line, the filters side by side under it. */
+  .list-tools input[type='search'] { flex-basis: 100%; }
+  .list-tools select { flex: 1 1 0; }
 }

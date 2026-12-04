@@ -99,6 +99,19 @@ export async function api<T>(
   path: string,
   options: { method?: string; body?: unknown; ifMatch?: number } = {},
 ): Promise<T> {
+  return (await request<T>(path, options)).body;
+}
+
+// A page of a long list and how many there are in all (the API's X-Total-Count).
+export async function apiPage<T>(path: string): Promise<{ items: T[]; total: number }> {
+  const { body, res } = await request<T[]>(path, {});
+  return { items: body, total: Number(res.headers.get('x-total-count') ?? body.length) };
+}
+
+async function request<T>(
+  path: string,
+  options: { method?: string; body?: unknown; ifMatch?: number },
+): Promise<{ body: T; res: Response }> {
   const session = readSession();
   // The API writes its messages in this language.
   const headers: Record<string, string> = { 'accept-language': currentLang() };
@@ -130,7 +143,7 @@ export async function api<T>(
       body?.message ? body : { error: 'unavailable', message: text().apiDown(res.status) },
     );
   }
-  return body as T;
+  return { body: body as T, res };
 }
 
 export interface Loaded<T> {

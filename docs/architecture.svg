@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 920" width="1400" height="920">
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .title { font-size: 24px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 13.5px; font-weight: 400; fill: #475569; }
+      .zone-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      .box-title { font-size: 14.5px; font-weight: 700; fill: #0f172a; }
+      .box-sub { font-size: 12px; font-weight: 500; fill: #334155; }
+      .box-meta { font-size: 11px; fill: #475569; }
+      .edge-label { font-size: 11px; font-weight: 600; fill: #334155; }
+      .edge-sub { font-size: 10.5px; fill: #64748b; }
+      .pill-text { font-size: 10.5px; font-weight: 600; }
+    </style>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1400" height="920" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="44" y="48" class="sans title">Yhteispeli — Technical Architecture</text>
+  <text x="44" y="72" class="sans subtitle">Hybrid deployment: Next.js Web UI on VPS + Fastify API, Outbox Worker, PostgreSQL 17 &amp; Azure Service Bus on Azure (Sweden Central)</text>
+
+  <!-- Legend Pills (Top Right) -->
+  <g transform="translate(960, 32)">
+    <rect x="0" y="0" width="98" height="24" rx="12" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="49" y="16" text-anchor="middle" class="sans pill-text" fill="#0369a1">Azure Cloud</text>
+    <rect x="108" y="0" width="92" height="24" rx="12" fill="#ccfbf1" stroke="#5eead4"/>
+    <text x="154" y="16" text-anchor="middle" class="sans pill-text" fill="#0f766e">VPS Tier</text>
+    <rect x="210" y="0" width="90" height="24" rx="12" fill="#eef2ff" stroke="#a5b4fc"/>
+    <text x="255" y="16" text-anchor="middle" class="sans pill-text" fill="#4338ca">Clients</text>
+    <rect x="310" y="0" width="88" height="24" rx="12" fill="#fef3c7" stroke="#fcd34d"/>
+    <text x="354" y="16" text-anchor="middle" class="sans pill-text" fill="#b45309">Async / Ops</text>
+  </g>
+
+  <!-- ==================== ZONE 1: CLIENTS (LEFT) ==================== -->
+  <rect x="44" y="104" width="260" height="290" rx="14" fill="#eef2ff" fill-opacity="0.55" stroke="#c7d2fe" stroke-width="1.5"/>
+  <text x="64" y="128" class="sans zone-label" fill="#4338ca">Clients</text>
+
+  <!-- Browser -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="146" width="220" height="104" rx="10" fill="#ffffff" stroke="#818cf8" stroke-width="1.5"/>
+  </g>
+  <text x="80" y="172" class="sans box-title">Web Browser (FI / EN)</text>
+  <text x="80" y="192" class="sans box-sub">Supplier · Store · Chain UI</text>
+  <text x="80" y="212" class="sans box-meta">• Live Three.js 3D display preview</text>
+  <text x="80" y="229" class="sans box-meta">• Talks only to VPS (no CORS)</text>
+
+  <!-- iOS App -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="272" width="220" height="104" rx="10" fill="#ffffff" stroke="#818cf8" stroke-width="1.5"/>
+  </g>
+  <text x="80" y="298" class="sans box-title">iPhone App (SwiftUI)</text>
+  <text x="80" y="318" class="sans box-sub">Direct HTTPS · Offline Cache</text>
+  <text x="80" y="338" class="sans box-meta">• SceneKit 3D fixture preview</text>
+  <text x="80" y="355" class="sans box-meta">• Keychain token + If-Match ETag</text>
+
+  <!-- ==================== ZONE 2: VPS (MIDDLE-TOP) ==================== -->
+  <rect x="356" y="104" width="286" height="176" rx="14" fill="#ccfbf1" fill-opacity="0.4" stroke="#5eead4" stroke-width="1.5"/>
+  <text x="376" y="128" class="sans zone-label" fill="#0f766e">Your VPS (infra/vps/)</text>
+
+  <g filter="url(#shadow)">
+    <rect x="376" y="146" width="246" height="114" rx="10" fill="#ffffff" stroke="#14b8a6" stroke-width="1.5"/>
+  </g>
+  <text x="392" y="172" class="sans box-title">Caddy / Nginx → Next.js 16</text>
+  <text x="392" y="192" class="sans box-sub">React 19 · Standalone Docker</text>
+  <text x="392" y="212" class="mono box-meta">/api/* → API_URL (HTTPS)</text>
+  <text x="392" y="229" class="sans box-meta">• Automatic Let's Encrypt TLS</text>
+  <text x="392" y="246" class="sans box-meta">• Forwards Auth, If-Match, traceparent</text>
+
+  <!-- ==================== ZONE 3: AZURE CLOUD ==================== -->
+  <rect x="694" y="104" width="662" height="632" rx="14" fill="#e0f2fe" fill-opacity="0.4" stroke="#7dd3fc" stroke-width="1.5"/>
+  <text x="716" y="128" class="sans zone-label" fill="#0369a1">Azure · rg-yhteispeli (Sweden Central · Terraform + GitHub OIDC)</text>
+
+  <!-- Fastify API -->
+  <g filter="url(#shadow)">
+    <rect x="716" y="146" width="320" height="148" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+  </g>
+  <rect x="936" y="158" width="88" height="20" rx="10" fill="#e0f2fe"/>
+  <text x="980" y="172" text-anchor="middle" class="sans pill-text" fill="#0369a1">HTTPS Ingress</text>
+  <text x="732" y="174" class="sans box-title">ca-yhteispeli-api</text>
+  <text x="732" y="194" class="sans box-sub">Fastify 5 · TypeScript · Zod · Kysely</text>
+  <text x="732" y="216" class="sans box-meta">• OpenAPI 3.1 + shared @yhteispeli/contracts</text>
+  <text x="732" y="233" class="sans box-meta">• Per-org RBAC &amp; strict store data isolation</text>
+  <text x="732" y="250" class="sans box-meta">• If-Match/ETag + FOR UPDATE / FOR SHARE</text>
+  <text x="732" y="267" class="sans box-meta">• Confirm writes outbox_events in same TX</text>
+  <text x="732" y="284" class="mono box-meta" style="font-size:10px">/health · /campaigns · /dispatches · /members</text>
+
+  <!-- Microsoft Entra ID -->
+  <g filter="url(#shadow)">
+    <rect x="1084" y="146" width="250" height="148" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+  </g>
+  <text x="1100" y="174" class="sans box-title">Microsoft Entra ID</text>
+  <text x="1100" y="194" class="sans box-sub">RS256 JWKS Token Verifier</text>
+  <text x="1100" y="216" class="sans box-meta">• Validates iss, aud, tid, RS256</text>
+  <text x="1100" y="233" class="sans box-meta">• Maps immutable oid → users</text>
+  <text x="1100" y="250" class="sans box-meta">• B2B guest UPN (#EXT#) safe</text>
+  <text x="1100" y="267" class="sans box-meta">• Roles stay in Postgres DB</text>
+  <text x="1100" y="284" class="sans box-meta">(PUBLIC_DEMO=1 enables picker)</text>
+
+  <!-- PostgreSQL 17 -->
+  <g filter="url(#shadow)">
+    <rect x="716" y="346" width="618" height="130" rx="10" fill="#ffffff" stroke="#0369a1" stroke-width="1.8"/>
+  </g>
+  <rect x="1192" y="358" width="130" height="20" rx="10" fill="#dbeafe"/>
+  <text x="1257" y="372" text-anchor="middle" class="sans pill-text" fill="#1d4ed8">TLS verify-full</text>
+  <text x="734" y="374" class="sans box-title">PostgreSQL 17 Flexible Server  (psql-yhteispeli-…)</text>
+  <text x="734" y="396" class="sans box-sub">Domain &amp; Access Tables</text>
+  <text x="734" y="415" class="mono box-meta" style="font-size:10px">organizations · users · memberships · products · campaigns · participations · audit_log</text>
+  <text x="734" y="440" class="sans box-sub">Messaging &amp; Reliability Tables (002_outbox_and_entra.sql)</text>
+  <text x="734" y="459" class="mono box-meta" style="font-size:10.5px">outbox_events (locked_until) · processed_messages · order_dispatches · dead_letter_messages</text>
+
+  <!-- Worker Container App -->
+  <g filter="url(#shadow)">
+    <rect x="716" y="544" width="290" height="168" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+  </g>
+  <rect x="900" y="556" width="94" height="20" rx="10" fill="#fef3c7"/>
+  <text x="947" y="570" text-anchor="middle" class="sans pill-text" fill="#b45309">No Ingress</text>
+  <text x="732" y="572" class="sans box-title">ca-yhteispeli-worker</text>
+  <text x="732" y="592" class="mono box-sub">src/worker.ts (API image)</text>
+  <text x="732" y="614" class="sans box-meta">1. Outbox Relay:</text>
+  <text x="732" y="630" class="sans box-meta">   Claims via FOR UPDATE SKIP LOCKED</text>
+  <text x="732" y="646" class="sans box-meta">   Publishes outside DB transaction</text>
+  <text x="732" y="668" class="sans box-meta">2. Ordering Consumer:</text>
+  <text x="732" y="684" class="sans box-meta">   Idempotent (processed_messages)</text>
+  <text x="732" y="700" class="sans box-meta">   5 retries → DLQ + atomic replay</text>
+
+  <!-- Azure Service Bus -->
+  <g filter="url(#shadow)">
+    <rect x="1064" y="544" width="270" height="168" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+  </g>
+  <rect x="1222" y="556" width="100" height="20" rx="10" fill="#fef3c7"/>
+  <text x="1272" y="570" text-anchor="middle" class="sans pill-text" fill="#b45309">RBAC · No SAS</text>
+  <text x="1080" y="572" class="sans box-title">Azure Service Bus</text>
+  <text x="1080" y="592" class="mono box-sub">sb-yhteispeli-… (Standard)</text>
+  <text x="1080" y="616" class="sans box-meta">• Topic: campaign-events</text>
+  <text x="1080" y="634" class="sans box-meta">• Subscription: ordering</text>
+  <text x="1080" y="652" class="sans box-meta">• Event: campaign.confirmed.v1</text>
+  <text x="1080" y="670" class="sans box-meta">• peekLock · autoComplete: false</text>
+  <text x="1080" y="688" class="sans box-meta">• max_delivery_count = 5 → DLQ</text>
+
+  <!-- ==================== ZONE 4: PLATFORM & OPS (BOTTOM) ==================== -->
+  <rect x="44" y="762" width="1312" height="126" rx="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="64" y="786" class="sans zone-label" fill="#334155">Platform, Security, CI/CD &amp; Observability</text>
+
+  <!-- Ops Card 1: Managed Identity & Key Vault -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="800" width="300" height="72" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  </g>
+  <text x="80" y="822" class="sans box-title" style="font-size:13px">Identity &amp; Secrets</text>
+  <text x="80" y="841" class="mono box-meta">id-yhteispeli-apps (Managed Identity)</text>
+  <text x="80" y="858" class="sans box-meta">Key Vault RBAC · ACR Pull · Service Bus RBAC</text>
+
+  <!-- Ops Card 2: Jobs -->
+  <g filter="url(#shadow)">
+    <rect x="384" y="800" width="300" height="72" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  </g>
+  <text x="400" y="822" class="sans box-title" style="font-size:13px">Container Apps Jobs</text>
+  <text x="400" y="841" class="mono box-meta">caj-yhteispeli-migrate (on deploy)</text>
+  <text x="400" y="858" class="mono box-meta">caj-yhteispeli-demo-reset (03:00 UTC)</text>
+
+  <!-- Ops Card 3: Observability -->
+  <g filter="url(#shadow)">
+    <rect x="704" y="800" width="310" height="72" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  </g>
+  <text x="720" y="822" class="sans box-title" style="font-size:13px">OpenTelemetry &amp; Telemetry</text>
+  <text x="720" y="841" class="sans box-meta">HTTP + pg + W3C traceparent across async bus</text>
+  <text x="720" y="858" class="mono box-meta">appi-yhteispeli + log-yhteispeli (capped)</text>
+
+  <!-- Ops Card 4: CI/CD -->
+  <g filter="url(#shadow)">
+    <rect x="1034" y="800" width="302" height="72" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  </g>
+  <text x="1050" y="822" class="sans box-title" style="font-size:13px">GitHub Actions CI/CD (OIDC)</text>
+  <text x="1050" y="841" class="sans box-meta">Real-Postgres Vitest (99 tests) · AI PR review</text>
+  <text x="1050" y="858" class="sans box-meta">Zero static secrets · Scoped RBAC Admin</text>
+
+  <!-- ==================== ZONE 5: EXTERNAL ERP STUB (LEFT-BOTTOM) ==================== -->
+  <rect x="44" y="438" width="598" height="298" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="6 5" stroke-width="1.5"/>
+  <text x="64" y="464" class="sans zone-label" fill="#64748b">Key Architectural Guarantees</text>
+
+  <text x="64" y="494" class="sans box-title" style="font-size:13.5px">1. Strict Multi-Tenant Isolation</text>
+  <text x="64" y="514" class="sans box-meta">Every store is its own business. Queries scope by X-Organization-Id (user.orgId) — stores</text>
+  <text x="64" y="530" class="sans box-meta">never see other stores' replies, planned units, or order dispatches. Invisible IDs return 404.</text>
+
+  <text x="64" y="560" class="sans box-title" style="font-size:13.5px">2. Concurrency Without Long Locks</text>
+  <text x="64" y="580" class="sans box-meta">Store replies use optimistic If-Match/ETag (428/412) + campaign FOR SHARE (parallel replies).</text>
+  <text x="64" y="596" class="sans box-meta">Confirm/cancel take FOR UPDATE so a reply can never slip past a confirm. Tested concurrently.</text>
+
+  <text x="64" y="626" class="sans box-title" style="font-size:13.5px">3. Reliable Async Integration (At-Least-Once + Idempotent)</text>
+  <text x="64" y="646" class="sans box-meta">Confirm writes outbox_events in the same DB transaction. Worker claims via SKIP LOCKED,</text>
+  <text x="64" y="662" class="sans box-meta">publishes outside TX to Service Bus, and consumes idempotently via processed_messages.</text>
+
+  <text x="64" y="692" class="sans box-title" style="font-size:13.5px">4. External Ordering ERP (Simulated in Public Demo)</text>
+  <text x="64" y="712" class="sans box-meta">OrderClient interface dispatches per-store orders outside DB TX; deterministic stub in demo.</text>
+
+  <!-- ==================== ARROWS ==================== -->
+  <!-- Browser -> VPS -->
+  <line x1="284" y1="198" x2="372" y2="198" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <text x="328" y="190" text-anchor="middle" class="sans edge-label" fill="#0f766e">HTTPS</text>
+
+  <!-- VPS -> Azure API -->
+  <line x1="622" y1="198" x2="712" y2="198" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="668" y="186" text-anchor="middle" class="sans edge-label" fill="#0369a1">HTTPS</text>
+  <text x="668" y="214" text-anchor="middle" class="sans edge-sub" style="font-size:10px">/api/*</text>
+
+  <!-- iOS -> Azure API -->
+  <path d="M 284 324 L 664 324 L 664 244 L 712 244" fill="none" stroke="#4338ca" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="480" y="316" text-anchor="middle" class="sans edge-label" fill="#4338ca">Direct HTTPS (Bearer + X-Organization-Id + If-Match)</text>
+
+  <!-- API -> Entra ID -->
+  <line x1="1036" y1="218" x2="1080" y2="218" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-blue)"/>
+  <text x="1058" y="208" text-anchor="middle" class="sans edge-sub">JWKS</text>
+
+  <!-- API -> PostgreSQL -->
+  <line x1="876" y1="294" x2="876" y2="342" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="890" y="322" class="sans edge-label" fill="#0369a1">SQL TX (domain + audit + outbox)</text>
+
+  <!-- Postgres -> Worker (poll outbox) -->
+  <line x1="812" y1="476" x2="812" y2="540" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="724" y="512" class="sans edge-sub">SKIP LOCKED</text>
+
+  <!-- Worker -> Postgres (write dispatches) -->
+  <line x1="910" y1="544" x2="910" y2="480" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="920" y="512" class="sans edge-sub">order_dispatches + inbox</text>
+
+  <!-- Worker -> Service Bus (publish) -->
+  <line x1="1006" y1="600" x2="1060" y2="600" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="1033" y="592" text-anchor="middle" class="sans edge-sub">publish</text>
+
+  <!-- Service Bus -> Worker (consume) -->
+  <line x1="1064" y1="658" x2="1010" y2="658" stroke="#d97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="1037" y="676" text-anchor="middle" class="sans edge-sub">peekLock</text>
+</svg>

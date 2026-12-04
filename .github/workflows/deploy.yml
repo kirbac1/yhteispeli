@@ -207,6 +207,7 @@ jobs:
       # start before this finishes: migrations must keep the previous code working
       # (add first, remove in a later deploy).
       - name: Migrate the database
+        if: steps.tf.outputs.migrate_job != ''
         run: infra/scripts/run-job.sh "${{ steps.tf.outputs.resource_group }}" "${{ steps.tf.outputs.migrate_job }}"
 
       - name: Reset the demo data
