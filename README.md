@@ -4,6 +4,20 @@
 
 Yhteispeli (Finnish for "teamwork") is a service where grocery stores and their suppliers plan joint campaigns. A supplier drafts a campaign (products, promotion price, support per unit, dates) and proposes it to stores. Each store replies by the reply-by day: planned units and a display (shelf, end cap or floor stand), or no. The store sees its display, drawn from the front, fill up while it plans. The supplier then confirms, and the chain office follows the totals. The fictional chain, Ruokapiste, has 300 stores and 40 suppliers.
 
+## Will it hold up?
+
+Each answer has something you can check.
+
+| Question | Answer | Proof |
+|---|---|---|
+| Does it stay correct when people collide? | Two people saving one reply: one wins, the other gets `412`. A confirm during replies takes every reply either fully or not at all (`409`). In a 3,400-request load run: **0 lost updates, 0 torn totals, 0 deadlocks.** | [concurrency tests](apps/api/test/concurrency.test.ts), [ADR 0004](docs/adr/0004-concurrency.md) |
+| Does it survive the reply-by deadline? | 1,000 stores replying with 100 requests in flight: **p95 198 ms, about 826 requests a second on one API process**. Lock waits are capped at 3 s and come back as `503` + `Retry-After` instead of piling up. | [benchmark](apps/api/bench/deadline-rush.ts) (`npm run bench -w @yhteispeli/api`), [results](docs/benchmark.json), [ADR 0008](docs/adr/0008-scale-and-observability.md) |
+| When it breaks at 23:55 on a Friday, will we know? | Every response carries `x-trace-id`, the browser starts the trace, and it runs through the API, Postgres, the outbox and Service Bus. `GET /system` shows database latency, outbox lag and dead letters. Terraform alerts cover 5xx, p95, busy `503`s, a stuck pipeline and restarts. | [`/system`](apps/web/app/system/page.tsx), [alert rules](infra/alerts.tf), [failure modes](docs/adr/0008-scale-and-observability.md#2-failure-modes-and-blast-radius) |
+
+![Observability and failure handling](docs/observability.svg)
+
+In the web app: the **Will it hold up?** card under About the project, the live **System health** page (`/system`), the reply's version and a "save twice at once" demo on a store invitation, and the trace chip at the bottom right of every signed-in page.
+
 ## Quick start
 
 You need Node.js 24 or newer and Docker.
@@ -59,30 +73,17 @@ Four things worth trying:
 
 ## Architecture
 
-Solid lines work today. Dashed lines mark external systems simulated in the demo.
+### Technical Architecture & Concurrency Control
 
-```mermaid
-flowchart LR
-    B["Browser"] --> W["Next.js web app"]
-    W -->|"/api proxy + traceparent"| A["Fastify API"]
-    A --> DB[("PostgreSQL 17")]
+[![Yhteispeli technical architecture and concurrency control](docs/architecture.png)](docs/architecture.svg)
 
-    E["Microsoft Entra ID<br/>(JWKS verifier)"]
-    R["Worker: outbox relay"]
-    SB["Azure Service Bus topic"]
-    C["Worker: ordering consumer"]
-    O["Ordering ERP<br/>(simulated in demo)"]:::planned
+### Application, Trace & Recovery Workflow
 
-    B -.->|"sign in"| E
-    A -->|"verify RS256 tokens"| E
-    DB -->|"outbox rows (SKIP LOCKED)"| R
-    R --> SB
-    SB --> C
-    C -.-> O
-    C -->|"order_dispatches + inbox"| DB
+[![Yhteispeli application, distributed trace and DLQ recovery workflow](docs/workflow.png)](docs/workflow.svg)
 
-    classDef planned stroke-dasharray: 5 5
-```
+### Enterprise Ecosystem & Integration Boundaries
+
+[![Yhteispeli enterprise ecosystem and integration boundaries](docs/integrations.png)](docs/integrations.svg)
 
 ### Repository layout
 
@@ -108,6 +109,7 @@ The browser talks only to the web app, which forwards `/api/*` to the API. The i
 - **Sign-in:** `Authorization: Bearer <token>`. The token only says who you are. Locally it comes from `POST /dev/token`.
 - **`X-Organization-Id`:** the organization you act for. You need it only if you belong to several (`GET /me` lists them).
 - **`If-Match`:** required when a store saves its reply (`PUT /campaigns/{id}/participations/{storeId}`). Send the reply's `version`. A missing header gives 428 and a stale version 412. A saved reply returns its new version as `ETag`.
+- **Observability & backpressure:** every response echoes the W3C distributed trace ID in `x-trace-id` (correlating browser → API → outbox → Service Bus → worker in Application Insights). `GET /system` returns public aggregate health, DB ping latency, outbox lag, and open DLQ counts (`ok` / `degraded` / `down`). Lock or statement timeouts (`3s` / `10s`) fail fast with `503` and `Retry-After: 1` without saving partial state.
 - **Errors:** `{ "error", "message", "issues"? }`. The message says what to do next.
 
 ## Roles
@@ -158,9 +160,10 @@ In the public demo (`PUBLIC_DEMO=1`), ordering dispatches go to a deterministic 
 - [0001 One API and one worker](docs/adr/0001-modular-monolith.md)
 - [0002 Integration styles](docs/adr/0002-integration-styles.md)
 - [0003 Authorization and roles](docs/adr/0003-authorization-and-roles.md)
-- [0004 Concurrency](docs/adr/0004-concurrency.md)
+- [0004 Concurrency control: If-Match, row locks, SKIP LOCKED and idempotency](docs/adr/0004-concurrency.md)
 - [0005 SQL and contracts](docs/adr/0005-sql-and-contracts.md)
 - [0006 Azure Container Apps instead of AKS](docs/adr/0006-azure-container-apps.md)
 - [0007 Lists are searched, filtered and paged on the server](docs/adr/0007-server-side-lists.md)
+- [0008 Scale, failure modes and observability](docs/adr/0008-scale-and-observability.md)
 
-Diagrams: [architecture](docs/architecture.svg) and [workflow](docs/workflow.svg). The web app's landing page shows both, with the decisions, under About the project.
+Diagrams: [architecture](docs/architecture.svg), [workflow](docs/workflow.svg) and [observability and failure handling](docs/observability.svg). The web app's landing page shows both, with the decisions, under About the project.

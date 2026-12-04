@@ -1,0 +1,86 @@
+{
+  "ranAt": "2026-12-04T21:11:17.963Z",
+  "setup": {
+    "stores": 1000,
+    "inFlight": 100,
+    "api": "One Node process, production pool (10 connections, 3 s lock_timeout, 10 s statement_timeout), real HTTP on localhost",
+    "postgres": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) in Docker",
+    "machine": "Apple M1 Max x10, darwin 25.6.0, Node v26.14.0"
+  },
+  "deadlineRush": {
+    "writes": {
+      "requests": 1000,
+      "perSecond": 413,
+      "p50": 161.5,
+      "p95": 197.7,
+      "p99": 269.1,
+      "max": 285.5,
+      "statuses": {
+        "200": 1000
+      }
+    },
+    "reads": {
+      "requests": 1000,
+      "perSecond": 413,
+      "p50": 68.7,
+      "p95": 89.2,
+      "p99": 167.6,
+      "max": 187.8,
+      "statuses": {
+        "200": 1000
+      }
+    },
+    "wallSeconds": 2.4,
+    "lostUpdates": 0
+  },
+  "confirmDuringReplies": {
+    "replies": {
+      "requests": 990,
+      "perSecond": 789,
+      "p50": 77.3,
+      "p95": 141.6,
+      "p99": 143.7,
+      "max": 144.5,
+      "statuses": {
+        "200": 549,
+        "409": 441
+      }
+    },
+    "confirms": {
+      "requests": 10,
+      "perSecond": 8,
+      "p50": 77.4,
+      "p95": 144.7,
+      "p99": 144.7,
+      "max": 144.7,
+      "statuses": {
+        "200": 10
+      }
+    },
+    "tornTotals": 0
+  },
+  "twoWritersOneReply": {
+    "saves": {
+      "requests": 400,
+      "perSecond": 953,
+      "p50": 85.4,
+      "p95": 105.5,
+      "p99": 109.7,
+      "max": 117.9,
+      "statuses": {
+        "200": 200,
+        "412": 200
+      }
+    },
+    "pairs": 200,
+    "oneWinnerOneConflict": 200,
+    "lostUpdates": 0
+  },
+  "totals": {
+    "requests": 3400,
+    "serverErrors": 0,
+    "busy503": 0,
+    "lostUpdates": 0,
+    "tornTotals": 0
+  }
+}

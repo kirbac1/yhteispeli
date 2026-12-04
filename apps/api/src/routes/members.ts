@@ -85,6 +85,8 @@ export function registerMembers(app: FastifyInstance, ctx: Context) {
         .selectFrom('memberships')
         .select(['user_id', 'role', 'categories'])
         .where('organization_id', '=', user.orgId)
+        // One fixed order, so two of these can never each hold a row the other waits for.
+        .orderBy('user_id')
         .forUpdate()
         .execute();
       const existing = current.find((m) => m.user_id === person.id);
@@ -125,6 +127,7 @@ export function registerMembers(app: FastifyInstance, ctx: Context) {
         .selectFrom('memberships')
         .select(['user_id', 'role'])
         .where('organization_id', '=', user.orgId)
+        .orderBy('user_id')
         .forUpdate()
         .execute();
       const existing = current.find((m) => m.user_id === userId);

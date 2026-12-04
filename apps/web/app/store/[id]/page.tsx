@@ -6,7 +6,7 @@ import { useState } from 'react';
 import type { CampaignDetail, Display, OrderDispatch, Participation } from '@yhteispeli/contracts';
 import { PACK_COLORS, UNITS_PER_PACK } from '../../../components/display-scene';
 import { DisplayScene, ErrorNote, Load, Shell, Status } from '../../../components/ui';
-import { ApiError, api, can, readSession, useLoad } from '../../../lib/api';
+import { ApiError, api, can, isDemoSession, readSession, useLoad } from '../../../lib/api';
 import { date, money, period, units } from '../../../lib/format';
 import { useT } from '../../../lib/i18n';
 
@@ -59,25 +59,40 @@ function ReplyForm({ campaign: c, reload }: { campaign: CampaignDetail; reload: 
   const conflict = error instanceof ApiError && error.status === 412;
   const showDisplay = decision === 'accepted' || (!open && mine.status === 'accepted');
 
+  const version = saved?.version ?? mine.version;
+  const put = () =>
+    api<Participation>(`/campaigns/${c.id}/participations/${mine.storeId}`, {
+      method: 'PUT',
+      body: decision === 'accepted' ? { status: decision, display, lines } : { status: decision },
+      ifMatch: version,
+    });
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!decision) return;
     setBusy(true);
     setError(undefined);
     try {
-      const body = decision === 'accepted' ? { status: decision, display, lines } : { status: decision };
-      setSaved(
-        await api<Participation>(`/campaigns/${c.id}/participations/${mine.storeId}`, {
-          method: 'PUT',
-          body,
-          ifMatch: saved?.version ?? mine.version,
-        }),
-      );
+      setSaved(await put());
     } catch (err) {
       setError(err);
     } finally {
       setBusy(false);
     }
+  }
+
+  // Demo: the same save sent twice at the same instant, as two people at one store would.
+  // Both carry the same If-Match, so the database lets exactly one through; the other gets 412.
+  async function saveTwice() {
+    if (!decision) return;
+    setBusy(true);
+    setError(undefined);
+    const [a, b] = await Promise.allSettled([put(), put()]);
+    const won = [a, b].find((r) => r.status === 'fulfilled');
+    const lost = [a, b].find((r) => r.status === 'rejected');
+    if (won) setSaved(won.value);
+    if (lost) setError(lost.reason);
+    setBusy(false);
   }
 
   const role = readSession()?.active.role;
@@ -209,7 +224,24 @@ function ReplyForm({ campaign: c, reload }: { campaign: CampaignDetail; reload: 
                 <span className="muted small">
                   {decision === 'accepted' && lines.length === 0 ? t.enterAtLeastOne : t.changeUntil(date(c.replyBy))}
                 </span>
+                <span className="spacer" />
+                <span className="chip version" title={t.versionTitle(version)}>
+                  {t.version(version)}
+                </span>
               </div>
+              {isDemoSession() && (
+                <p className="demo-race">
+                  <button
+                    type="button"
+                    className="secondary small-button"
+                    onClick={saveTwice}
+                    disabled={busy || !decision || (decision === 'accepted' && (lines.length === 0 || notWhole.length > 0))}
+                  >
+                    {t.saveTwice}
+                  </button>
+                  <span className="muted small">{t.saveTwiceNote}</span>
+                </p>
+              )}
             </div>
           ) : (
             <div className="panel">

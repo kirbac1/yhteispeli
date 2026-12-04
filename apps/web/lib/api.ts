@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ApiError as ApiErrorBody, Me, Membership, OrgKind, Permission } from '@yhteispeli/contracts';
 import { currentLang } from './i18n';
 import { dictionaries } from './messages';
@@ -36,6 +36,16 @@ export function saveSession(session: Session) {
 
 export function clearSession() {
   localStorage.removeItem(KEY);
+}
+
+// The demo sign-in's tokens are HS256; Entra ID's are RS256. Demo-only buttons check this.
+export function isDemoSession(): boolean {
+  const token = readSession()?.token;
+  try {
+    return JSON.parse(atob(token!.split('.')[0]!.replace(/-/g, '+').replace(/_/g, '/'))).alg === 'HS256';
+  } catch {
+    return false;
+  }
 }
 
 export function can(permission: Permission): boolean {
@@ -121,6 +131,9 @@ async function request<T>(
   }
   if (options.body !== undefined) headers['content-type'] = 'application/json';
   if (options.ifMatch !== undefined) headers['if-match'] = `"${options.ifMatch}"`;
+  // Every call starts a W3C trace here in the browser. The API continues it (OpenTelemetry)
+  // and returns its id as x-trace-id, so the trace chip names the exact trace to open.
+  headers.traceparent = newTraceparent();
 
   let res: Response;
   try {
@@ -132,6 +145,7 @@ async function request<T>(
   } catch {
     throw new ApiError(0, { error: 'network', message: text().networkError });
   }
+  noteTrace(res, options.method ?? 'GET', path);
   const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
   if (res.status === 401 && session) {
     clearSession();
@@ -144,6 +158,44 @@ async function request<T>(
     );
   }
   return { body: body as T, res };
+}
+
+// --- Trace ids ----------------------------------------------------------------------------
+
+const hex = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+export function newTraceparent(): string {
+  return `00-${hex(16)}-${hex(8)}-01`;
+}
+
+export interface TraceNote {
+  traceId: string;
+  method: string;
+  path: string;
+  status: number;
+  at: number;
+}
+
+let lastTrace: TraceNote | null = null;
+const traceListeners = new Set<() => void>();
+
+function noteTrace(res: Response, method: string, path: string) {
+  const traceId = res.headers.get('x-trace-id');
+  if (!traceId) return;
+  lastTrace = { traceId, method, path: path.split('?')[0]!, status: res.status, at: Date.now() };
+  traceListeners.forEach((listener) => listener());
+}
+
+// The last API call's trace, for the chip at the bottom of every signed-in page.
+export function useLastTrace(): TraceNote | null {
+  return useSyncExternalStore(
+    (listener) => {
+      traceListeners.add(listener);
+      return () => traceListeners.delete(listener);
+    },
+    () => lastTrace,
+    () => null,
+  );
 }
 
 export interface Loaded<T> {

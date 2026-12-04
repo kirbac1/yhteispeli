@@ -290,6 +290,34 @@ struct DevUsers: Codable, Hashable {
 
 struct TokenResponse: Codable { let token: String }
 
+/// GET /stats: a store's reply record. Rewards replying in time, never how many units.
+struct StoreStats: Codable, Hashable {
+    let replied: Int
+    let early: Int
+    let missed: Int
+    let streak: Int
+    let bestStreak: Int
+    let awaiting: Int
+    let dueThisWeek: Int
+    let supportCents: Int
+}
+
+/// GET /products: the supplier's own catalog.
+struct Product: Codable, Hashable, Identifiable {
+    let id: String
+    let gtin: String
+    let name: String
+    let category: String
+    let listPriceCents: Int
+}
+
+/// GET /stores: every store, to choose whom to invite.
+struct Store: Codable, Hashable, Identifiable {
+    let id: String
+    let name: String
+    let region: String
+}
+
 /// One page of a long list, and how many there are in all.
 struct Page<T> {
     var items: [T]
@@ -299,7 +327,7 @@ struct Page<T> {
 /// A search of the campaign list, done by the server: a store can have hundreds of invitations at chain scale.
 struct CampaignQuery: Equatable {
     enum State: String, CaseIterable, Identifiable {
-        case awaiting, replied, open, closed
+        case awaiting, replied, open, closed, joined
         var id: String { rawValue }
         var label: String {
             switch self {
@@ -307,6 +335,7 @@ struct CampaignQuery: Equatable {
             case .open: return String(localized: "Open", bundle: .app, comment: "Campaign list: replies still open")
             case .replied: return String(localized: "Replied", bundle: .app)
             case .closed: return String(localized: "Closed", bundle: .app)
+            case .joined: return String(localized: "Joined", bundle: .app, comment: "Campaign list: the store took part")
             }
         }
     }
@@ -377,3 +406,20 @@ enum ReplyBody: Encodable, Equatable {
 }
 
 struct EmptyBody: Encodable {}
+
+/// POST /campaigns: a draft with the supplier's products. The API checks the dates and prices again.
+struct CreateCampaignBody: Encodable, Equatable {
+    struct Line: Encodable, Equatable {
+        let productId: String
+        let promoPriceCents: Int
+        let supportCentsPerUnit: Int
+    }
+    let title: String
+    let startsOn: String
+    let endsOn: String
+    let replyBy: String
+    let products: [Line]
+}
+
+/// POST /campaigns/{id}/propose: the stores to invite.
+struct ProposeBody: Encodable, Equatable { let storeIds: [String] }

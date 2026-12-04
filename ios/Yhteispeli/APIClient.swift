@@ -90,6 +90,13 @@ struct APIClient {
     func campaign(_ id: String) async throws -> Fetched<CampaignDetail> { try await get("/campaigns/\(id)") }
     func overview() async throws -> Fetched<Overview> { try await get("/overview") }
     func confirm(_ id: String) async throws -> CampaignDetail { try await send("POST", "/campaigns/\(id)/confirm").value }
+    func stats() async throws -> Fetched<StoreStats> { try await get("/stats") }
+    func products() async throws -> Fetched<[Product]> { try await get("/products") }
+    func stores() async throws -> Fetched<[Store]> { try await get("/stores") }
+    func createCampaign(_ body: CreateCampaignBody) async throws -> CampaignDetail { try await send("POST", "/campaigns", body: body).value }
+    func propose(_ id: String, storeIds: [String]) async throws -> CampaignDetail {
+        try await send("POST", "/campaigns/\(id)/propose", body: ProposeBody(storeIds: storeIds)).value
+    }
 
     /// Sends If-Match with the version the form was loaded with, so a colleague's newer reply is never overwritten
     /// silently (the API answers 412). Returns the saved reply and its new version.

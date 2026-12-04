@@ -352,7 +352,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error('DATABASE_URL is not set. Run "npm run db:seed" from the repo root.');
     process.exit(1);
   }
-  const db = createDb(url);
+  // Seeding the chain's full scale runs long bulk inserts: no statement limit here.
+  const db = createDb(url, { lockTimeoutMs: 0, statementTimeoutMs: 0 });
   try {
     // --if-empty: the deploy's first run fills a new database and later runs leave it alone.
     if (process.argv.includes('--if-empty') && (await hasData(db))) {

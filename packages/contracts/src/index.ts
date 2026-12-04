@@ -214,12 +214,13 @@ export const campaignSummary = z.object({
 // GET /campaigns query. At chain scale (about 1,000 stores, tens of thousands of suppliers) lists
 // are searched, filtered and paged on the server; the total comes back in X-Total-Count.
 // open: replies still open; awaiting / replied: open, and the reply is (not) yet in (for a store,
-// its own); closed: confirmed, cancelled, or past the reply-by day.
+// its own); closed: confirmed, cancelled, or past the reply-by day; joined: at least one store
+// accepted (for a store: it did), open or not.
 export const campaignListQuery = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.string().trim().max(40).optional(),
   region: z.string().trim().max(60).optional(),
-  state: z.enum(['open', 'awaiting', 'replied', 'closed']).optional(),
+  state: z.enum(['open', 'awaiting', 'replied', 'closed', 'joined']).optional(),
   sort: z.enum(['newest', 'replyBy', 'popular']).default('newest'),
   limit: z.coerce.number().int().min(1).max(200).default(100),
   offset: z.coerce.number().int().min(0).default(0),
@@ -242,6 +243,24 @@ export const campaignDetail = campaignSummary.extend({
     product.extend({ promoPriceCents: z.int(), supportCentsPerUnit: z.int() }),
   ),
   participations: z.array(participation),
+});
+
+// GET /stats, for a store: how reliably it replies. It rewards replying in time, never volume:
+// nothing here grows with how many units a store plans, except the support it has won.
+export const storeStats = z.object({
+  // Replies sent, and how many of those came at least 2 days before the reply-by day.
+  replied: z.int(),
+  early: z.int(),
+  // Invitations whose reply window closed without a reply.
+  missed: z.int(),
+  // Replies in a row, newest first, among invitations that were replied to or have closed.
+  streak: z.int(),
+  bestStreak: z.int(),
+  // Still to reply to, and how many of those are due within 7 days.
+  awaiting: z.int(),
+  dueThisWeek: z.int(),
+  // Supplier support from the campaigns the store joined and that were not cancelled.
+  supportCents: z.int(),
 });
 
 export const overview = z.object({
@@ -326,6 +345,34 @@ export const campaignConfirmedEvent = z.object({
     .min(1),
 });
 
+// GET /system: how the running service is doing, as chain-wide counts only. No names, ids or
+// figures of any one organization, so it can be shown without signing in.
+export const systemStatus = z.object({
+  // degraded: the database answers, but the outbox is behind or messages wait in the dead letters.
+  status: z.enum(['ok', 'degraded', 'down']),
+  checkedAt: z.string(),
+  database: z.object({ ok: z.boolean(), latencyMs: z.number() }),
+  auth: z.enum(['entra', 'demo', 'entra+demo']),
+  tracing: z.enum(['application-insights', 'otlp', 'off']),
+  outbox: z.object({
+    // Written with a confirm and not yet on the bus.
+    pending: z.int(),
+    oldestPendingSeconds: z.int().nullable(),
+    published: z.int(),
+    // Gave up after the retries; needs a look.
+    deadLettered: z.int(),
+    lastPublishedAt: z.string().nullable(),
+  }),
+  ordering: z.object({
+    dispatched: z.int(),
+    failed: z.int(),
+    // Messages the ordering consumer could not process and that are not replayed yet.
+    openDeadLetters: z.int(),
+  }),
+  // What made the status degraded, in the request's language. Empty when ok.
+  reasons: z.array(z.string()),
+});
+
 export const orderDispatchStatus = z.enum(['dispatched', 'failed']);
 
 export const orderDispatch = z.object({
@@ -361,6 +408,8 @@ export type CampaignListQuery = z.input<typeof campaignListQuery>;
 export type Participation = z.infer<typeof participation>;
 export type CampaignDetail = z.infer<typeof campaignDetail>;
 export type Overview = z.infer<typeof overview>;
+export type StoreStats = z.infer<typeof storeStats>;
+export type SystemStatus = z.infer<typeof systemStatus>;
 export type DevUsers = z.infer<typeof devUsers>;
 export type ApiError = z.infer<typeof apiError>;
 export type CampaignConfirmedEvent = z.infer<typeof campaignConfirmedEvent>;

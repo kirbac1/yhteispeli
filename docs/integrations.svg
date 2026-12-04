@@ -1,0 +1,294 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 940" width="1440" height="940">
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .title { font-size: 24px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 13.5px; fill: #475569; }
+      .zone { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      .card-title { font-size: 13.8px; font-weight: 700; fill: #0f172a; }
+      .card-sub { font-size: 11.5px; font-weight: 600; fill: #334155; }
+      .card-meta { font-size: 10.8px; fill: #475569; }
+      .pill { font-size: 10px; font-weight: 700; }
+      .edge { font-size: 10.5px; font-weight: 600; }
+    </style>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="114%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="arr-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="940" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="44" y="46" class="sans title">Yhteispeli — Enterprise Ecosystem &amp; Integration Boundaries</text>
+  <text x="44" y="70" class="sans subtitle">One integration style per need: Entra ID identity, delta-synced master data, Service Bus topic fan-out, and Snowflake ELT</text>
+
+  <!-- Legend (Top Right) -->
+  <g transform="translate(888, 28)">
+    <rect x="0" y="0" width="150" height="26" rx="13" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <line x1="14" y1="13" x2="40" y2="13" stroke="#0284c7" stroke-width="2.2"/>
+    <text x="48" y="17" class="sans pill" fill="#0369a1">Built seam today</text>
+
+    <rect x="160" y="0" width="174" height="26" rx="13" fill="#fef3c7" stroke="#fcd34d"/>
+    <line x1="174" y1="13" x2="200" y2="13" stroke="#d97706" stroke-width="2.2" stroke-dasharray="5 3"/>
+    <text x="208" y="17" class="sans pill" fill="#b45309">Enterprise plug-in</text>
+
+    <rect x="344" y="0" width="164" height="26" rx="13" fill="#f3e8ff" stroke="#c4b5fd"/>
+    <text x="426" y="17" text-anchor="middle" class="sans pill" fill="#6d28d9">APIM · Private Link · ACL</text>
+  </g>
+
+  <!-- ==================== LEFT ZONE: UPSTREAM IDENTITY & MASTER DATA ==================== -->
+  <rect x="44" y="102" width="356" height="580" rx="14" fill="#eef2ff" fill-opacity="0.55" stroke="#c7d2fe" stroke-width="1.5"/>
+  <text x="64" y="126" class="sans zone" fill="#4338ca">Upstream Systems (Inbound)</text>
+
+  <!-- 1. Identity & IAM -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="142" width="316" height="162" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="1.6"/>
+  </g>
+  <rect x="296" y="152" width="74" height="19" rx="9.5" fill="#e0f2fe"/>
+  <text x="333" y="165" text-anchor="middle" class="sans pill" fill="#0369a1">OIDC Built</text>
+  <text x="80" y="167" class="sans card-title">Identity &amp; User Management</text>
+  <text x="80" y="185" class="sans card-sub">Microsoft Entra ID · B2B External ID</text>
+  <text x="80" y="205" class="sans card-meta">• Workforce + B2B guest (#EXT#) RS256 JWKS</text>
+  <text x="80" y="221" class="sans card-meta">• Maps immutable oid → users (auth.ts)</text>
+  <text x="80" y="237" class="sans card-meta">• Roles stay delegated per org (/members)</text>
+  <text x="80" y="253" class="sans card-meta">• Plug-in: SCIM / retailer handover sync</text>
+  <text x="80" y="269" class="sans card-meta">  &amp; offboarding hooks from corporate IAM</text>
+  <text x="80" y="290" class="mono card-meta" style="font-size:9.8px;fill:#4338ca">Pattern: Sync JWT verify + Event/SCIM sync</text>
+
+  <!-- 2. PIM / Product Master -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="324" width="316" height="166" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.5" stroke-dasharray="6 3"/>
+  </g>
+  <rect x="292" y="334" width="78" height="19" rx="9.5" fill="#fef3c7"/>
+  <text x="331" y="347" text-anchor="middle" class="sans pill" fill="#b45309">Delta Pull</text>
+  <text x="80" y="349" class="sans card-title">Product Master / PIM</text>
+  <text x="80" y="367" class="sans card-sub">GS1 Synkka · ERP Material Master</text>
+  <text x="80" y="387" class="sans card-meta">• GTIN-13, FI/SV/EN names, category tree</text>
+  <text x="80" y="403" class="sans card-meta">• List / wholesale prices &amp; real pack sizes</text>
+  <text x="80" y="419" class="sans card-meta">• Dimensions (cm) for exact planogram art</text>
+  <text x="80" y="435" class="sans card-meta">• Idempotent UPSERT by unique gtin (soft-hide)</text>
+  <text x="80" y="451" class="sans card-meta">• Local read-model: online if PIM is down</text>
+  <text x="80" y="473" class="mono card-meta" style="font-size:9.8px;fill:#b45309">Pattern: Scheduled REST pull via APIM + ACL</text>
+
+  <!-- 3. Store & Partner Registry -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="510" width="316" height="152" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.5" stroke-dasharray="6 3"/>
+  </g>
+  <rect x="292" y="520" width="78" height="19" rx="9.5" fill="#fef3c7"/>
+  <text x="331" y="533" text-anchor="middle" class="sans pill" fill="#b45309">Master Sync</text>
+  <text x="80" y="535" class="sans card-title">Store &amp; Partner Registry</text>
+  <text x="80" y="553" class="sans card-sub">Store Master · Supplier Contracts</text>
+  <text x="80" y="573" class="sans card-meta">• Authoritative store IDs, regions &amp; chains</text>
+  <text x="80" y="589" class="sans card-meta">• New store openings, closures &amp; handovers</text>
+  <text x="80" y="605" class="sans card-meta">• Supplier org onboarding &amp; active status</text>
+  <text x="80" y="621" class="sans card-meta">• Feeds organizations table cleanly</text>
+  <text x="80" y="644" class="mono card-meta" style="font-size:9.8px;fill:#b45309">Pattern: Daily delta pull or master events</text>
+
+  <!-- ==================== CENTER ZONE: YHTEISPELI CORE ==================== -->
+  <rect x="466" y="102" width="504" height="580" rx="14" fill="#e0f2fe" fill-opacity="0.45" stroke="#0284c7" stroke-width="2"/>
+  <rect x="752" y="112" width="204" height="20" rx="10" fill="#f3e8ff" stroke="#c4b5fd"/>
+  <text x="854" y="126" text-anchor="middle" class="sans pill" fill="#6d28d9">VNet · Private Link · Managed ID</text>
+  <text x="486" y="126" class="sans zone" fill="#0369a1">Yhteispeli Core (Azure)</text>
+
+  <!-- Core 1: API & ACL -->
+  <g filter="url(#shadow)">
+    <rect x="486" y="142" width="464" height="148" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+  </g>
+  <text x="502" y="167" class="sans card-title">Fastify API · Web / iOS · Anti-Corruption Layer</text>
+  <text x="502" y="185" class="sans card-sub">ca-yhteispeli-api · @yhteispeli/contracts (OpenAPI 3.1)</text>
+  <text x="502" y="206" class="sans card-meta">• Zero external calls inside HTTP requests or DB transactions</text>
+  <text x="502" y="222" class="sans card-meta">• Translates external XML / SAP / PIM fields at boundary adapters</text>
+  <text x="502" y="238" class="sans card-meta">• Enforces org RBAC, store isolation, If-Match OCC &amp; row locks</text>
+  <text x="502" y="254" class="sans card-meta">• Propagates W3C traceparent / x-trace-id across every hop</text>
+  <text x="502" y="274" class="mono card-meta" style="font-size:9.8px;fill:#0369a1">Seam: TokenVerifier (auth.ts) · Inbound sync jobs · /system health</text>
+
+  <!-- Core 2: PostgreSQL 17 -->
+  <g filter="url(#shadow)">
+    <rect x="486" y="314" width="464" height="154" rx="10" fill="#ffffff" stroke="#0369a1" stroke-width="1.6"/>
+  </g>
+  <text x="502" y="339" class="sans card-title">PostgreSQL 17 (Domain &amp; Local Read-Models)</text>
+  <text x="502" y="357" class="sans card-sub">ACID source of truth for campaign planning</text>
+  <text x="502" y="378" class="mono card-meta" style="font-size:10px">users (entra_oid) · organizations · memberships · products (gtin)</text>
+  <text x="502" y="395" class="mono card-meta" style="font-size:10px">campaigns · participations (version) · participation_lines</text>
+  <text x="502" y="416" class="sans card-sub" style="font-size:11px;fill:#b45309">Async Reliability Tables (002_outbox_and_entra.sql)</text>
+  <text x="502" y="433" class="mono card-meta" style="font-size:10px">outbox_events (SKIP LOCKED) · processed_messages · order_dispatches</text>
+  <text x="502" y="451" class="sans card-meta">• Read Replica isolates nightly dbt / Snowflake extracts from writes</text>
+
+  <!-- Core 3: Worker + Service Bus Topic -->
+  <g filter="url(#shadow)">
+    <rect x="486" y="492" width="464" height="170" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+  </g>
+  <rect x="822" y="502" width="116" height="19" rx="9.5" fill="#fef3c7"/>
+  <text x="880" y="515" text-anchor="middle" class="sans pill" fill="#b45309">Pub/Sub Fan-Out</text>
+  <text x="502" y="517" class="sans card-title">Worker Relay + Azure Service Bus Topic</text>
+  <text x="502" y="535" class="mono card-sub" style="fill:#b45309">topic: campaign-events  (campaign.confirmed.v1)</text>
+  <text x="502" y="556" class="sans card-meta">• Worker claims outbox_events (SKIP LOCKED + 60s lease) outside TX</text>
+  <text x="502" y="572" class="sans card-meta">• Topic allows adding downstream subscribers with zero API changes</text>
+  <text x="502" y="588" class="sans card-meta">• peekLock · 5 retries → dead_letter_messages + atomic CAS replay</text>
+  <text x="502" y="604" class="sans card-meta">• Ordering consumer uses OrderClient seam + PK deduplication</text>
+  <text x="502" y="624" class="mono card-meta" style="font-size:9.8px;fill:#0369a1">Seam: OrderClient (messaging.ts) · Independent SB Subscriptions</text>
+  <text x="502" y="644" class="sans card-meta" style="fill:#6d28d9;font-weight:600">Future events on same topic: campaign.proposed.v1 · order.status.updated.v1</text>
+
+  <!-- ==================== RIGHT ZONE: DOWNSTREAM CONSUMERS ==================== -->
+  <rect x="1036" y="102" width="360" height="580" rx="14" fill="#fffbeb" fill-opacity="0.7" stroke="#fde68a" stroke-width="1.5"/>
+  <text x="1056" y="126" class="sans zone" fill="#b45309">Downstream Systems (Outbound)</text>
+
+  <!-- 1. Ordering & Replenishment ERP -->
+  <g filter="url(#shadow)">
+    <rect x="1056" y="142" width="320" height="148" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+  </g>
+  <rect x="1282" y="152" width="84" height="19" rx="9.5" fill="#e0f2fe"/>
+  <text x="1324" y="165" text-anchor="middle" class="sans pill" fill="#0369a1">Sub 1 · Built</text>
+  <text x="1072" y="167" class="sans card-title">Ordering &amp; Replenishment ERP</text>
+  <text x="1072" y="185" class="sans card-sub">SAP / Store Order Engine · Warehouse</text>
+  <text x="1072" y="205" class="sans card-meta">• Swap simulatedOrderClient → ErpOrderClient</text>
+  <text x="1072" y="221" class="sans card-meta">• Calls ERP over APIM + Private Link</text>
+  <text x="1072" y="237" class="sans card-meta">• Idempotency key: campaignId:storeId</text>
+  <text x="1072" y="253" class="sans card-meta">• Reverse status event updates order_dispatches</text>
+  <text x="1072" y="274" class="mono card-meta" style="font-size:9.8px;fill:#0369a1">Subscription: ordering (campaign.confirmed.v1)</text>
+
+  <!-- 2. Store Pricing / POS / ESL -->
+  <g filter="url(#shadow)">
+    <rect x="1056" y="308" width="320" height="114" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.5" stroke-dasharray="6 3"/>
+  </g>
+  <rect x="1288" y="318" width="78" height="19" rx="9.5" fill="#fef3c7"/>
+  <text x="1327" y="331" text-anchor="middle" class="sans pill" fill="#b45309">Sub 2 · Plug</text>
+  <text x="1072" y="333" class="sans card-title">Store Pricing, POS &amp; ESL</text>
+  <text x="1072" y="352" class="sans card-meta">• Schedules promo_price_cents for starts_on..ends_on</text>
+  <text x="1072" y="368" class="sans card-meta">• Updates checkout POS &amp; electronic shelf labels</text>
+  <text x="1072" y="384" class="sans card-meta">• Zero changes required in confirm API route</text>
+  <text x="1072" y="405" class="mono card-meta" style="font-size:9.8px;fill:#b45309">Subscription: pricing (campaign.confirmed.v1)</text>
+
+  <!-- 3. Finance & Trade-Spend -->
+  <g filter="url(#shadow)">
+    <rect x="1056" y="440" width="320" height="106" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.5" stroke-dasharray="6 3"/>
+  </g>
+  <rect x="1288" y="450" width="78" height="19" rx="9.5" fill="#fef3c7"/>
+  <text x="1327" y="463" text-anchor="middle" class="sans pill" fill="#b45309">Sub 3 · Plug</text>
+  <text x="1072" y="465" class="sans card-title">Finance &amp; Rebate Settlement</text>
+  <text x="1072" y="484" class="sans card-meta">• Accrues supplier support_cents_per_unit rebates</text>
+  <text x="1072" y="500" class="sans card-meta">• Matches planned support vs. delivered quantities</text>
+  <text x="1072" y="525" class="mono card-meta" style="font-size:9.8px;fill:#b45309">Subscription: finance (campaign.confirmed.v1)</text>
+
+  <!-- 4. Notifications & Portals -->
+  <g filter="url(#shadow)">
+    <rect x="1056" y="564" width="320" height="98" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.5" stroke-dasharray="6 3"/>
+  </g>
+  <rect x="1288" y="574" width="78" height="19" rx="9.5" fill="#fef3c7"/>
+  <text x="1327" y="587" text-anchor="middle" class="sans pill" fill="#b45309">Sub 4 · Plug</text>
+  <text x="1072" y="589" class="sans card-title">Notifications &amp; Retailer Portal</text>
+  <text x="1072" y="608" class="sans card-meta">• APNs iOS push, Microsoft Teams, email reminders</text>
+  <text x="1072" y="624" class="sans card-meta">• Deep links into open invitations &amp; deadlines</text>
+  <text x="1072" y="646" class="mono card-meta" style="font-size:9.8px;fill:#b45309">Subscription: notifications (proposed / confirmed)</text>
+
+  <!-- ==================== BOTTOM ZONE: ANALYTICS LOOP & GUARDRAILS ==================== -->
+  <rect x="44" y="704" width="846" height="202" rx="14" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.5"/>
+  <rect x="748" y="716" width="124" height="20" rx="10" fill="#ccfbf1"/>
+  <text x="810" y="730" text-anchor="middle" class="sans pill" fill="#0f766e">dbt + Snowflake Built</text>
+  <text x="64" y="730" class="sans zone" fill="#0f766e">Closed-Loop Analytics (ELT)</text>
+
+  <!-- 3 Connected Analytics Nodes -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="748" width="236" height="136" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+  </g>
+  <text x="80" y="772" class="sans card-title" style="font-size:13px">1. Extract (Read Replica)</text>
+  <text x="80" y="792" class="sans card-meta">• Nightly / CDC load into</text>
+  <text x="80" y="808" class="mono card-meta">  Snowflake RAW schema</text>
+  <text x="80" y="828" class="sans card-meta">• Planned units, display type,</text>
+  <text x="80" y="844" class="sans card-meta">  support &amp; dispatches</text>
+  <text x="80" y="866" class="mono card-meta" style="font-size:9.8px;fill:#0f766e">analytics/snowflake/load.ts</text>
+
+  <g filter="url(#shadow)">
+    <rect x="338" y="748" width="256" height="136" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+  </g>
+  <text x="354" y="772" class="sans card-title" style="font-size:13px">2. dbt Marts + POS Join</text>
+  <text x="354" y="792" class="mono card-meta" style="font-size:10px">fct_planned_lines · rpt_units_by_region</text>
+  <text x="354" y="810" class="sans card-meta">• Joins planned units &amp; fixture</text>
+  <text x="354" y="826" class="sans card-meta">  against realized POS sales on</text>
+  <text x="354" y="842" class="mono card-meta">  (store_id, gtin, campaign_date)</text>
+  <text x="354" y="866" class="sans card-meta" style="fill:#0f766e;font-weight:600">• Business-rule dbt data tests</text>
+
+  <g filter="url(#shadow)">
+    <rect x="632" y="748" width="238" height="136" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="5 3"/>
+  </g>
+  <text x="648" y="772" class="sans card-title" style="font-size:13px">3. BI &amp; Campaign AI (Step 4)</text>
+  <text x="648" y="792" class="sans card-meta">• Power BI / executive ROI</text>
+  <text x="648" y="808" class="sans card-meta">• Measures shelf vs. end_cap</text>
+  <text x="648" y="824" class="sans card-meta">  vs. floor_stand sales lift</text>
+  <text x="648" y="844" class="sans card-meta">• Feeds Step 4 draft assistant</text>
+  <text x="648" y="864" class="sans card-meta" style="fill:#475569;font-weight:600">  (human always approves)</text>
+
+  <!-- Bottom-Right: Enterprise Guardrails -->
+  <rect x="912" y="704" width="484" height="202" rx="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="932" y="730" class="sans zone" fill="#334155">Enterprise Integration Guardrails</text>
+
+  <text x="932" y="758" class="sans card-title" style="font-size:12.5px">1. Anti-Corruption Layer (ACL)</text>
+  <text x="932" y="775" class="sans card-meta" style="font-size:10.3px">External SAP/GS1 schemas map into @yhteispeli/contracts; legacy changes stay isolated.</text>
+
+  <text x="932" y="799" class="sans card-title" style="font-size:12.5px">2. APIM + Private Link + Managed Identity</text>
+  <text x="932" y="816" class="sans card-meta" style="font-size:10.3px">Zero static keys or public ERP exposure; OAuth2 / mTLS governed in Azure APIM.</text>
+
+  <text x="932" y="840" class="sans card-title" style="font-size:12.5px">3. Failure Isolation (No Cascading Outages)</text>
+  <text x="932" y="857" class="sans card-meta" style="font-size:10.3px">PIM down → local read-model serves traffic. ERP down → outbox + SB buffers orders.</text>
+
+  <text x="932" y="881" class="sans card-title" style="font-size:12.5px">4. Idempotent In &amp; Out</text>
+  <text x="932" y="896" class="sans card-meta" style="font-size:10.3px">Inbound UPSERT by GTIN/store ID; outbound PKs + campaignId:storeId block dupes.</text>
+
+  <!-- ==================== ARROWS ==================== -->
+  <!-- Identity -> API (solid built) -->
+  <line x1="380" y1="204" x2="482" y2="204" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arr-blue)"/>
+  <text x="431" y="196" text-anchor="middle" class="sans edge" fill="#0369a1">JWKS</text>
+
+  <!-- Identity SCIM -> Postgres (dashed plug-in) -->
+  <path d="M 380 264 L 432 264 L 432 344 L 482 344" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-purple)"/>
+  <text x="431" y="256" text-anchor="middle" class="sans edge" fill="#6d28d9">SCIM</text>
+
+  <!-- PIM -> Postgres (dashed delta pull) -->
+  <line x1="380" y1="406" x2="482" y2="406" stroke="#d97706" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-amber)"/>
+  <text x="431" y="398" text-anchor="middle" class="sans edge" fill="#b45309">APIM pull</text>
+
+  <!-- Store Registry -> Postgres (dashed sync) -->
+  <path d="M 380 578 L 432 578 L 432 444 L 482 444" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-amber)"/>
+  <text x="406" y="570" text-anchor="middle" class="sans edge" fill="#b45309">UPSERT</text>
+
+  <!-- Internal vertical: API <-> Postgres <-> Worker/SB -->
+  <line x1="718" y1="290" x2="718" y2="310" stroke="#0284c7" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <line x1="718" y1="468" x2="718" y2="488" stroke="#d97706" stroke-width="2" marker-end="url(#arr-amber)"/>
+
+  <!-- Worker/SB -> Sub 1 Ordering ERP (solid seam) -->
+  <path d="M 950 532 L 1002 532 L 1002 214 L 1052 214" fill="none" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arr-blue)"/>
+  <text x="1002" y="202" text-anchor="middle" class="sans edge" fill="#0369a1">Sub 1</text>
+
+  <!-- Worker/SB -> Sub 2 Pricing (dashed) -->
+  <path d="M 950 554 L 1014 554 L 1014 364 L 1052 364" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-amber)"/>
+
+  <!-- Worker/SB -> Sub 3 Finance (dashed) -->
+  <path d="M 950 576 L 1024 576 L 1024 492 L 1052 492" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-amber)"/>
+
+  <!-- Worker/SB -> Sub 4 Notifications (dashed) -->
+  <line x1="950" y1="612" x2="1052" y2="612" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-amber)"/>
+
+  <!-- Postgres Read Replica -> Analytics Extract (drops cleanly to right of zone title) -->
+  <path d="M 556 468 L 556 482 L 454 482 L 454 692 L 290 692 L 290 744" fill="none" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <text x="372" y="687" text-anchor="middle" class="sans edge" fill="#0f766e">Read Replica → ELT batch</text>
+
+  <!-- Analytics 1 -> 2 -> 3 -->
+  <line x1="300" y1="816" x2="334" y2="816" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="594" y1="816" x2="628" y2="816" stroke="#0d9488" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-teal)"/>
+</svg>

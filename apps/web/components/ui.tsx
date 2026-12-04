@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { CampaignStatus, CampaignSummary, OrgKind, ParticipationStatus } from '@yhteispeli/contracts';
-import { ApiError, clearSession, home, readSession, switchOrganization, type Loaded, type Session } from '../lib/api';
+import { ApiError, clearSession, home, readSession, switchOrganization, useLastTrace, type Loaded, type Session } from '../lib/api';
 import { units } from '../lib/format';
 import { LanguageSwitch, useT } from '../lib/i18n';
 
@@ -103,7 +103,24 @@ export function Shell({ kind, children }: { kind?: OrgKind; children: ReactNode 
         </div>
       </header>
       <main className="wrap page">{children}</main>
+      <TraceChip />
     </>
+  );
+}
+
+// The last API call's trace id, bottom right. Links to /system, which shows it in full.
+export function TraceChip() {
+  const trace = useLastTrace();
+  const t = useT();
+  if (!trace) return null;
+  return (
+    <Link href="/system" className={`trace-chip${trace.status >= 400 ? ' failed' : ''}`} title={t.common.traceTitle(trace.traceId)}>
+      <span className="dot" aria-hidden />
+      {t.common.trace} <span className="mono">{trace.traceId.slice(0, 8)}…</span>
+      <span className="muted">
+        {trace.method} · {trace.status}
+      </span>
+    </Link>
   );
 }
 

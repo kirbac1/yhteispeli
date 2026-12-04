@@ -60,14 +60,16 @@ final class AppModel {
     func signIn(as user: DevUser) async throws {
         let base = APIClient(loader: loader)
         let newToken = try await base.devToken(userId: user.userId)
-        ResponseCache.shared.clear()
+        // Switching user while signed in: if the new person fails, the current one carries on.
+        let previous = token
         token = newToken
         do {
             try await loadMe(preferred: user.organizationId)
         } catch {
-            token = nil
+            token = previous
             throw error
         }
+        ResponseCache.shared.clear()
         keychain.save(newToken)
         notice = nil
     }

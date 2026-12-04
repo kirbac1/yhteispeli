@@ -43,6 +43,20 @@ const reply = (storeIndex: number, campaignId: string, body: unknown, version = 
     'if-match': `"${version}"`,
   });
 
+async function invite(title: string, replyIn: number, storeIndexes: number[], by = supplier()) {
+  const created = await t.as(by, 'POST', '/campaigns', {
+    title,
+    replyBy: day(replyIn),
+    startsOn: day(replyIn + 5),
+    endsOn: day(replyIn + 10),
+    products: by.productIds.slice(0, 1).map((productId) => ({ productId, promoPriceCents: 90, supportCentsPerUnit: 30 })),
+  });
+  const id = created.body.id as string;
+  const res = await t.as(by, 'POST', `/campaigns/${id}/propose`, { storeIds: storeIndexes.map((i) => store(i).orgId) });
+  expect(res.status).toBe(200);
+  return id;
+}
+
 describe('the whole flow', () => {
   it('goes from draft to confirmed and adds up for the chain office', async () => {
     const created = await createCampaign();
@@ -93,19 +107,6 @@ describe('the whole flow', () => {
 });
 
 describe('long lists', () => {
-  async function invite(title: string, replyIn: number, storeIndexes: number[], by = supplier()) {
-    const created = await t.as(by, 'POST', '/campaigns', {
-      title,
-      replyBy: day(replyIn),
-      startsOn: day(replyIn + 5),
-      endsOn: day(replyIn + 10),
-      products: by.productIds.slice(0, 1).map((productId) => ({ productId, promoPriceCents: 90, supportCentsPerUnit: 30 })),
-    });
-    const id = created.body.id as string;
-    const res = await t.as(by, 'POST', `/campaigns/${id}/propose`, { storeIds: storeIndexes.map((i) => store(i).orgId) });
-    expect(res.status).toBe(200);
-    return id;
-  }
   const list = (query: string) => t.as(store(0), 'GET', `/campaigns?${query}`);
   const titles = (res: { body: { title: string }[] }) => res.body.map((c) => c.title);
 
@@ -136,6 +137,11 @@ describe('long lists', () => {
     expect(titles(await list('state=awaiting'))).toEqual(['Bread week']);
     expect(titles(await list('state=replied'))).toEqual(['Cheese days']);
     expect(titles(await list('state=closed'))).toEqual([]);
+    expect(titles(await list('state=joined'))).toEqual(['Cheese days']);
+    // Another store's yes is not this store's: joined is about the caller's own reply.
+    const bread = (await list('q=bread')).body[0].id;
+    await reply(1, bread, { status: 'declined' });
+    expect(titles(await list('state=joined'))).toEqual(['Cheese days']);
   });
 
   it('ranks by how many stores joined and filters by region, never naming the other stores', async () => {
@@ -414,6 +420,58 @@ describe('replies', () => {
     const res = await reply(0, id, { status: 'accepted', lines: [] });
     expect(res.status).toBe(400);
     expect(res.body.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(['display', 'lines']));
+  });
+});
+
+describe('reply stats', () => {
+  const stats = (actor: Actor = store(0)) => t.as(actor, 'GET', '/stats');
+
+  it('starts at zero for a store with no invitations', async () => {
+    const res = await stats();
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      replied: 0, early: 0, missed: 0, streak: 0, bestStreak: 0, awaiting: 0, dueThisWeek: 0, supportCents: 0,
+    });
+  });
+
+  it('counts early replies, misses, the streak and the support won', async () => {
+    const missedOne = await invite('Missed', 2, [0]);
+    const accepted = await invite('Accepted', 5, [0]);
+    const declined = await invite('Declined', 9, [0]);
+    await invite('Due soon', 6, [0]);
+    await invite('Due later', 12, [0]);
+    expect((await reply(0, accepted, acceptBody([24]))).status).toBe(200);
+    expect((await reply(0, declined, { status: 'declined' })).status).toBe(200);
+    expect(missedOne).toBeTruthy();
+
+    t.setDay(3);
+    const res = await stats();
+    expect(res.body).toEqual({
+      replied: 2,
+      early: 2,
+      missed: 1,
+      // Newest reply-by first: Declined and Accepted were answered, then Missed broke the run.
+      streak: 2,
+      bestStreak: 2,
+      awaiting: 2,
+      dueThisWeek: 1,
+      supportCents: 24 * 30,
+    });
+  });
+
+  it('does not count a reply on the last day as early, nor support from a cancelled campaign', async () => {
+    const lastMinute = await invite('Last minute', 1, [0]);
+    expect((await reply(0, lastMinute, acceptBody([10]))).status).toBe(200);
+    expect((await stats()).body).toMatchObject({ replied: 1, early: 0, streak: 1, supportCents: 300 });
+
+    expect((await t.as(supplier(), 'POST', `/campaigns/${lastMinute}/cancel`)).status).toBe(200);
+    expect((await stats()).body).toMatchObject({ replied: 1, supportCents: 0 });
+  });
+
+  it('is only for stores', async () => {
+    const res = await stats(supplier());
+    expect(res.status).toBe(403);
+    expect(res.body.message).toContain('for stores');
   });
 });
 

@@ -6,6 +6,8 @@ import { unauthorized } from './errors';
 export interface Context {
   db: Db;
   today: () => string;
+  // The same clock as today(), so reply times line up with reply-by days (and tests can set it).
+  now: () => Date;
 }
 
 export function currentIdentity(req: FastifyRequest): Identity {

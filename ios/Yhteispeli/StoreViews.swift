@@ -2,50 +2,60 @@ import SwiftUI
 
 // MARK: Invitations
 
-/// A store's home: its invitations, searched, filtered, sorted and paged by the server. At chain scale a store can
-/// have hundreds of open invitations, so the app never loads the whole list.
+/// A store's home: how many open invitations it has answered, then its invitations as cards, searched, filtered,
+/// sorted and paged by the server. At chain scale a store can have hundreds of open invitations, so the app never
+/// loads the whole list.
 struct InvitationsView: View {
     let membership: Membership
     @Environment(AppModel.self) private var model
+    @Environment(StoreProgress.self) private var progress
     @State private var pager = CampaignPager(CampaignQuery(state: .awaiting))
+    @State private var score: StoreScore?
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    OrganizationCaption(membership: membership)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
-                    if let cachedAt = pager.state.cachedAt {
-                        OfflineBanner(cachedAt: cachedAt)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets())
-                    }
-                    CampaignFilters(pager: pager, states: [.awaiting, .replied, .closed])
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                }
-                CampaignRows(pager: pager,
-                             footer: pager.query.state == .replied ? Text("You can change a reply until its reply-by day.") : nil) {
-                    InvitationRow(campaign: $0, today: Format.helsinkiToday())
+            CardScreen {
+                OrganizationCard(membership: membership)
+                if let score { ScoreCard(score: score) }
+                if let stats = progress.stats { StreakCard(stats: stats) }
+                if let cachedAt = pager.state.cachedAt { OfflineBanner(cachedAt: cachedAt) }
+                FilterCard(pager: pager, states: [.awaiting, .replied, .closed])
+                CampaignCards(pager: pager) {
+                    InvitationCard(campaign: $0, today: Format.helsinkiToday())
                 } empty: {
                     empty
                 }
+                if pager.query.state == .replied {
+                    Text("You can change a reply until its reply-by day.")
+                        .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
+                }
             }
-            .listSectionSpacing(.compact)
-            .refreshable { await pager.reload(model) }
+            .refreshable {
+                async let list: Void = pager.reload(model)
+                async let counts: Void = loadScore()
+                async let stats: Void = progress.reload(model)
+                _ = await (list, counts, stats)
+            }
             .modifier(CampaignSearch(pager: pager))
-            .navigationTitle("Invitations")
+            .navigationTitle("All campaigns")
             .toolbar { HomeToolbar() }
             .navigationDestination(for: CampaignSummary.self) { c in
-                InvitationDetailView(campaignId: c.id, title: c.shortTitle, membership: membership) { await pager.reload(model) }
+                InvitationDetailView(campaignId: c.id, title: c.shortTitle, membership: membership) {
+                    await pager.reload(model)
+                    await loadScore()
+                    await progress.reload(model)
+                }
             }
+            .task { await loadScore() }
         }
     }
 
     @ViewBuilder private var empty: some View {
         if !pager.query.text.isEmpty {
             ContentUnavailableView.search(text: pager.query.text)
+        } else if pager.query.state == .awaiting && pager.query.category == nil {
+            ContentUnavailableView("All caught up", systemImage: "checkmark.seal",
+                                   description: Text("Every open invitation has a reply. New ones show up here."))
         } else if pager.query.state == nil && pager.query.category == nil {
             ContentUnavailableView("No invitations yet", systemImage: "envelope.open",
                                    description: Text("When a supplier invites \(membership.organization.name) to a campaign, it shows up here."))
@@ -53,77 +63,115 @@ struct InvitationsView: View {
             ContentUnavailableView("No campaigns match.", systemImage: "envelope.open")
         }
     }
+
+    /// Two one-row queries: how many open invitations wait and how many have a reply, and the next deadline.
+    private func loadScore() async {
+        do {
+            async let awaiting = model.client.campaigns(CampaignQuery(state: .awaiting, limit: 1))
+            async let replied = model.client.campaigns(CampaignQuery(state: .replied, limit: 1))
+            let (a, r) = try await (awaiting, replied)
+            score = StoreScore(awaiting: a.value.total, replied: r.value.total, next: a.value.items.first)
+        } catch let error as APIError {
+            _ = model.handle(error)
+        } catch {}
+    }
 }
 
-private struct InvitationRow: View {
-    let campaign: CampaignSummary
-    let today: String
-    @Environment(\.dynamicTypeSize) private var typeSize
+/// What the score card shows: replies given to open invitations, and the one due first.
+struct StoreScore: Equatable {
+    let awaiting: Int
+    let replied: Int
+    let next: CampaignSummary?
+    var open: Int { awaiting + replied }
+    var share: Double { open == 0 ? 1 : Double(replied) / Double(open) }
+}
+
+/// The store's progress: replying to every open invitation in time is the game, never how much is ordered.
+private struct ScoreCard: View {
+    let score: StoreScore
 
     var body: some View {
-        NavigationLink(value: campaign) {
-            VStack(alignment: .leading, spacing: 6) {
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-                layout {
-                    Text(campaign.shortTitle).font(.headline)
-                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                    if campaign.status == .proposed {
+        HStack(spacing: 16) {
+            ProgressRing(value: score.share, tint: score.awaiting == 0 ? Theme.good : Theme.accent, size: 76, line: 9) {
+                if score.awaiting == 0 {
+                    Image(systemName: "trophy.fill").font(.title2).foregroundStyle(Theme.good)
+                } else {
+                    VStack(spacing: 0) {
+                        Text(verbatim: "\(score.replied)").font(.title3.weight(.heavy).monospacedDigit())
+                        Text(verbatim: "/\(score.open)").font(.caption2.weight(.semibold).monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(score.awaiting == 0
+                     ? String(localized: "All caught up!", bundle: .app)
+                     : String(localized: "\(score.awaiting) to reply", bundle: .app))
+                    .font(.title3.weight(.bold))
+                Text(score.awaiting == 0
+                     ? String(localized: "Every open invitation has your reply.", bundle: .app)
+                     : String(localized: "Replied to \(score.replied) of \(score.open) open invitations", bundle: .app))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let next = score.next {
+                    CountdownChip(replyBy: next.replyBy)
+                        .padding(.top, 2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .card(tint: score.awaiting == 0 ? Theme.good : Theme.accent)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One invitation: what it is about, what it pays, how many stores have joined, and how long is left.
+struct InvitationCard: View {
+    let campaign: CampaignSummary
+    let today: String
+
+    var body: some View {
+        CardLink(value: campaign) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
+                    CategoryBadge(category: campaign.offer?.categories.first)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(campaign.shortTitle).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
+                        Text(campaign.supplier.name).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+                }
+                HStack(spacing: 8) {
+                    if campaign.replyOpen(today: today) && campaign.storeReply == .invited {
+                        CountdownChip(replyBy: campaign.replyBy, today: today)
+                    } else if campaign.status == .proposed {
                         StatusChip(campaign.storeReply)
                     } else {
                         StatusChip(campaign.status)
                     }
-                }
-                Text(campaign.supplier.name).font(.subheadline).foregroundStyle(.secondary)
-                if let offer = campaign.offer {
-                    Label(offerLine(offer), systemImage: "shippingbox")
-                        .font(.subheadline)
+                    if let offer = campaign.offer, offer.maxSupportCentsPerUnit > 0 {
+                        Label(String(localized: "up to \(Format.money(offer.maxSupportCentsPerUnit))/unit", bundle: .app),
+                              systemImage: "eurosign.circle.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.good)
+                    }
                 }
                 if let reach = campaign.reach, reach.stores > 0 {
-                    Label(reachLine(reach), systemImage: "person.3")
-                        .font(.subheadline)
-                }
-                Label(Format.period(campaign.startsOn, campaign.endsOn), systemImage: "calendar")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if campaign.replyOpen(today: today) {
-                    let days = Format.daysLeft(until: campaign.replyBy, today: today) ?? 99
-                    Label(Format.replyBy(campaign.replyBy, today: today), systemImage: "clock")
-                        .font(.subheadline.weight(days <= 2 ? .semibold : .regular))
-                        .foregroundStyle(days <= 2 && campaign.storeReply == .invited ? Theme.accent : .secondary)
-                } else if campaign.status == .proposed || campaign.status == .confirmed {
-                    Text("Your reply: \(campaign.storeReply.label.lowercased())")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 5) {
+                        MeterBar(value: Double(reach.joined) / Double(reach.stores), tint: Theme.accent)
+                        Text("\(Format.units(reach.joined)) of \(Format.units(reach.stores)) stores joined")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 if campaign.storeReply == .accepted, campaign.plannedUnits > 0 {
-                    Text("\(Format.units(campaign.plannedUnits)) units · support \(Format.money(campaign.supportCents))")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    Label("\(Format.units(campaign.plannedUnits)) units · support \(Format.money(campaign.supportCents))",
+                          systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.good)
                 }
             }
-            .padding(.vertical, 4)
         }
-    }
-
-    /// "2 products · dairy · support up to €0.26/unit": what is on offer, before opening it.
-    private func offerLine(_ offer: CampaignOffer) -> String {
-        var parts = [String(localized: "\(offer.productCount) products", bundle: .app)]
-        if !offer.categories.isEmpty { parts.append(offer.categories.map(Category.name).joined(separator: ", ")) }
-        if offer.maxSupportCentsPerUnit > 0 {
-            parts.append(String(localized: "support up to \(Format.money(offer.maxSupportCentsPerUnit))/unit", bundle: .app))
-        }
-        return parts.joined(separator: " · ")
-    }
-
-    /// "204 of 628 stores joined · Pirkanmaa, Uusimaa +1": how popular it is, and where it runs.
-    private func reachLine(_ reach: CampaignReach) -> String {
-        var parts = [String(localized: "\(Format.units(reach.joined)) of \(Format.units(reach.stores)) stores joined", bundle: .app)]
-        let shown = reach.regions.prefix(3)
-        if !shown.isEmpty {
-            let hidden = reach.regions.count - shown.count
-            parts.append(shown.joined(separator: ", ") + (hidden > 0 ? " +\(hidden)" : ""))
-        }
-        return parts.joined(separator: " · ")
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -133,24 +181,37 @@ struct InvitationDetailView: View {
     let campaignId: String
     let title: String
     let membership: Membership
-    /// Tells the list to reload after a reply, so its sections and counts stay right.
+    /// Tells the list to reload after a reply, so its cards and counts stay right.
     let onChange: () async -> Void
 
     @Environment(AppModel.self) private var model
     @State private var state: Loadable<CampaignDetail> = .loading
     @State private var notice: String?
+    @State private var celebration: CelebrationInfo?
 
     var body: some View {
         LoadableView(state: state, retry: load) { campaign in
-            ReplyForm(campaign: campaign, membership: membership, cachedAt: state.cachedAt, notice: $notice,
+            ReplyFlow(campaign: campaign, membership: membership, cachedAt: state.cachedAt, notice: $notice,
                       reload: { notice = nil; await load() },
                       saved: { saved in
+                          celebration = CelebrationInfo(saved, campaign: campaign)
                           notice = String(localized: "Saved. Your reply is \(saved.status.label.lowercased()).", bundle: .app)
                           await load()
                           await onChange()
                       })
                 // A new version (saved here, or by a colleague and reloaded) starts the form again from what is saved.
                 .id(campaign.participations.first?.version ?? 0)
+        }
+        .overlay {
+            if let celebration {
+                Celebration(title: celebration.title, detail: celebration.detail, symbol: celebration.symbol, tint: celebration.tint)
+                    .transition(.opacity)
+                    .onTapGesture { self.celebration = nil }
+                    .task {
+                        try? await Task.sleep(for: .seconds(2.2))
+                        withAnimation { self.celebration = nil }
+                    }
+            }
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
@@ -167,7 +228,36 @@ struct InvitationDetailView: View {
     }
 }
 
-private struct ReplyForm: View {
+/// The moment after a reply is saved. It praises answering in time, never the number of units.
+private struct CelebrationInfo {
+    let title: String
+    let detail: String
+    let symbol: String
+    let tint: Color
+
+    init(_ saved: Participation, campaign: CampaignDetail) {
+        let days = Format.daysLeft(until: campaign.replyBy) ?? 0
+        let early = days > 0
+            ? String(localized: "Replied \(days) days before the deadline", bundle: .app)
+            : String(localized: "Replied in time", bundle: .app)
+        if saved.status == .accepted {
+            title = String(localized: "You’re in!", bundle: .app)
+            let support = campaign.products.reduce(0) { $0 + saved.units(of: $1.id) * $1.supportCentsPerUnit }
+            detail = String(localized: "Support \(Format.money(support)) · \(early)", bundle: .app)
+            symbol = "checkmark"
+            tint = Theme.good
+        } else {
+            title = String(localized: "Reply sent", bundle: .app)
+            detail = early
+            symbol = "paperplane.fill"
+            tint = Theme.accent
+        }
+    }
+}
+
+/// The reply as a short game of three steps, one decision a screen: take part or not, which display, how many units.
+/// Once replied (or when replies are closed) it shows a summary card instead, with "Change reply" while it is open.
+private struct ReplyFlow: View {
     let campaign: CampaignDetail
     let membership: Membership
     let cachedAt: Date?
@@ -175,7 +265,11 @@ private struct ReplyForm: View {
     let reload: () async -> Void
     let saved: (Participation) async -> Void
 
+    enum Step: Int { case decide, display, units }
+
     @Environment(AppModel.self) private var model
+    /// nil: the summary; a step: replying.
+    @State private var step: Step?
     @State private var decision: ReplyStatus?
     @State private var display: Display
     @State private var planned: [String: String]
@@ -199,6 +293,9 @@ private struct ReplyForm: View {
             let u = mine?.units(of: p.id) ?? 0
             return (p.id, u > 0 ? String(u) : "")
         }))
+        // Not replied yet and allowed to: go straight to the first step.
+        let open = campaign.replyOpen && membership.can(.repliesWrite) && mine != nil
+        _step = State(initialValue: open && mine?.status == .invited ? .decide : nil)
     }
 
     private var mine: Participation? { campaign.participations.first }
@@ -212,31 +309,24 @@ private struct ReplyForm: View {
     private var lines: [ReplyLine] {
         campaign.products.map { ReplyLine(productId: $0.id, plannedUnits: unitsOf($0.id)) }.filter { $0.plannedUnits > 0 }
     }
+    private var plannedTotal: Int { lines.reduce(0) { $0 + $1.plannedUnits } }
     private var support: Int { campaign.products.reduce(0) { $0 + unitsOf($1.id) * $1.supportCentsPerUnit } }
-    private var showDisplay: Bool { open ? decision == .accepted : mine?.status == .accepted }
-    private var shownFixture: Display { open ? display : (mine?.display ?? display) }
 
     var body: some View {
-        List {
+        CardScreen {
             header
-            if let cachedAt {
-                Section { OfflineBanner(cachedAt: cachedAt) }
-                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            if let cachedAt { OfflineBanner(cachedAt: cachedAt) }
+            if let step {
+                stepContent(step)
+            } else {
+                summary
             }
-            // After a save the form starts again at the top, so the confirmation shows here, where the eye is.
-            if let notice {
-                Section { Banner(kind: .success, message: notice) }
-                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-            }
-            // The decision first, then the display right above the units, so + and − show their effect in view.
-            if open { decisionSection }
-            preview
-            products
-            if open { saveSection } else { readOnly }
         }
-        .listSectionSpacing(.compact)
-        .scrollDismissesKeyboard(.interactively)
         .refreshable { await reload() }
+        .safeAreaInset(edge: .bottom) {
+            if let step { actionBar(step) } else if open { changeBar }
+        }
+        .animation(.spring(duration: 0.4), value: step)
         .sensoryFeedback(.success, trigger: savedCount)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
@@ -246,125 +336,287 @@ private struct ReplyForm: View {
         }
     }
 
-    // MARK: Sections
+    // MARK: Header
 
-    private var header: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(campaign.shortTitle).font(.title2.weight(.bold))
+    /// What the invitation is, in one card: the same on every step, so the store never loses its place.
+    @ViewBuilder private var header: some View {
+        if let step, step != .decide { compactHeader } else { fullHeader }
+    }
+
+    /// On the later steps the invitation shrinks to one line, so the display and the units get the screen.
+    private var compactHeader: some View {
+        HStack(spacing: 10) {
+            CategoryBadge(category: campaign.products.first?.category, size: 32)
+            Text(campaign.shortTitle).font(.headline).lineLimit(1)
+            Spacer(minLength: 0)
+            if campaign.replyOpen { CountdownChip(replyBy: campaign.replyBy) }
+        }
+        .card(padding: 10)
+    }
+
+    private var fullHeader: some View {
+        HStack(alignment: .top, spacing: 12) {
+            CategoryBadge(category: campaign.products.first?.category, size: 54)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(campaign.shortTitle).font(.title3.weight(.bold)).fixedSize(horizontal: false, vertical: true)
                 Text(campaign.supplier.name).font(.subheadline).foregroundStyle(.secondary)
-                Label(Format.period(campaign.startsOn, campaign.endsOn), systemImage: "calendar")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                if campaign.replyOpen {
-                    Label(Format.replyBy(campaign.replyBy), systemImage: "clock")
+                HStack(spacing: 6) {
+                    if campaign.replyOpen {
+                        CountdownChip(replyBy: campaign.replyBy)
+                    } else {
+                        StatusChip(campaign.status)
+                    }
+                }
+                .padding(.top, 2)
+            }
+            Spacer(minLength: 0)
+        }
+        .card()
+    }
+
+    // MARK: Steps
+
+    @ViewBuilder private func stepContent(_ step: Step) -> some View {
+        HStack {
+            StepDots(current: step.rawValue, count: decision == .declined ? 1 : 3)
+            Spacer()
+            Text(stepTitle(step)).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 4)
+        if let notice { Banner(kind: .success, message: notice) }
+        switch step {
+        case .decide: decideStep
+        case .display: displayStep
+        case .units: unitsStep
+        }
+        if let error { errorBanner(error) }
+    }
+
+    private func stepTitle(_ step: Step) -> String {
+        switch step {
+        case .decide: return String(localized: "Take part?", bundle: .app)
+        case .display: return String(localized: "Pick a display", bundle: .app)
+        case .units: return String(localized: "Fill your display", bundle: .app)
+        }
+    }
+
+    @ViewBuilder private var decideStep: some View {
+        offerCard
+        ChoiceCard(title: String(localized: "Take part", bundle: .app),
+                   detail: String(localized: "Plan a display and units; the supplier supports every unit.", bundle: .app),
+                   symbol: "hand.thumbsup.fill", tint: Theme.good, selected: decision == .accepted) {
+            decision = .accepted
+        }
+        ChoiceCard(title: String(localized: "Not this time", bundle: .app),
+                   detail: String(localized: "The supplier hears no in time and can plan without you.", bundle: .app),
+                   symbol: "hand.raised.fill", tint: Theme.bad, selected: decision == .declined) {
+            decision = .declined
+        }
+    }
+
+    /// What is on offer, before deciding: three numbers in one card, nothing else.
+    private var offerCard: some View {
+        let best = campaign.products.map(\.supportCentsPerUnit).max() ?? 0
+        return HStack(alignment: .top, spacing: 0) {
+            InlineStat(value: "\(campaign.products.count)", label: String(localized: "products", bundle: .app),
+                       symbol: "shippingbox.fill", tint: Theme.accent)
+            Divider()
+            InlineStat(value: Format.money(best), label: String(localized: "support up to, per unit", bundle: .app),
+                       symbol: "eurosign.circle.fill", tint: Theme.good)
+            Divider()
+            // A store sees only its own reply in the detail, so the stores-joined count stays on the list's card.
+            InlineStat(value: Format.day(campaign.startsOn), label: String(localized: "campaign starts", bundle: .app),
+                       symbol: "calendar", tint: Theme.packColor(1))
+        }
+        .card(padding: 12)
+    }
+
+    @ViewBuilder private var displayStep: some View {
+        ForEach(Display.allCases) { d in
+            ChoiceCard(title: d.label, detail: d.detail, symbol: d.symbol, selected: display == d) { display = d }
+        }
+        DisplaySceneView(model: sceneModel(units: true), height: 170)
+            .card(padding: 10)
+    }
+
+    @ViewBuilder private var unitsStep: some View {
+        DisplaySceneView(model: sceneModel(units: true), height: 180)
+            .card(padding: 10)
+        ForEach(Array(campaign.products.enumerated()), id: \.element.id) { i, p in
+            ProductCard(product: p, colorIndex: i, units: unitsText(for: p.id), editable: true, savedUnits: nil, focused: $focused)
+        }
+        Text("− and + change one pack (\(DisplayLayout.unitsPerPack) units); type any number.")
+            .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
+    }
+
+    /// Units and support, counting up as packs go on the display; it rides above the save button.
+    private var totals: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Format.units(plannedTotal))
+                    .font(.title2.weight(.heavy).monospacedDigit())
+                    .contentTransition(.numericText(value: Double(plannedTotal)))
+                Text("units planned").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(Format.money(support))
+                    .font(.title2.weight(.heavy).monospacedDigit())
+                    .foregroundStyle(Theme.good)
+                    .contentTransition(.numericText(value: Double(support)))
+                Text("supplier support").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .animation(.snappy, value: plannedTotal)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Bottom bar
+
+    private func actionBar(_ step: Step) -> some View {
+        VStack(spacing: 8) {
+            if step == .units { totals }
+            buttons(step)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+
+    private func buttons(_ step: Step) -> some View {
+        HStack(spacing: 10) {
+            if step != .decide || mine?.status != .invited {
+                Button {
+                    focused = nil
+                    error = nil
+                    if let back = Step(rawValue: step.rawValue - 1) { self.step = back } else { self.step = nil }
+                } label: {
+                    Image(systemName: "chevron.left").font(.body.weight(.bold)).frame(width: 50, height: 50)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.roundedRectangle(radius: 14))
+                .accessibilityLabel("Back")
+            }
+            Button {
+                next(from: step)
+            } label: {
+                if busy { ProgressView().tint(Theme.onAccent) } else { Text(nextTitle(step)) }
+            }
+            .buttonStyle(.primary)
+            .disabled(busy || nextDisabled(step))
+        }
+    }
+
+    private func nextTitle(_ step: Step) -> String {
+        switch step {
+        case .decide where decision == .declined: return String(localized: "Send reply", bundle: .app)
+        case .units: return String(localized: "Save reply", bundle: .app)
+        default: return String(localized: "Next", bundle: .app)
+        }
+    }
+
+    private func nextDisabled(_ step: Step) -> Bool {
+        switch step {
+        case .decide: return decision == nil
+        case .display: return false
+        case .units: return lines.isEmpty
+        }
+    }
+
+    private func next(from step: Step) {
+        switch step {
+        case .decide: if decision == .declined { Task { await save() } } else { self.step = .display }
+        case .display: self.step = .units
+        case .units: Task { await save() }
+        }
+    }
+
+    private var changeBar: some View {
+        Button {
+            notice = nil
+            step = .decide
+        } label: {
+            Label(mine?.status == .invited ? String(localized: "Reply", bundle: .app) : String(localized: "Change reply", bundle: .app),
+                  systemImage: "square.and.pencil")
+        }
+        .buttonStyle(.primary)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+
+    // MARK: Summary
+
+    @ViewBuilder private var summary: some View {
+        if let notice { Banner(kind: .success, message: notice) }
+        if !open { lockCard }
+        replyCard
+        if mine?.status == .accepted {
+            DisplaySceneView(model: sceneModel(units: false), height: 230)
+                .card(padding: 10)
+        }
+        CardHeading(text: String(localized: "Products", bundle: .app))
+        ForEach(Array(campaign.products.enumerated()), id: \.element.id) { i, p in
+            ProductCard(product: p, colorIndex: i, units: .constant(""), editable: false,
+                        savedUnits: mine?.status == .accepted ? mine?.units(of: p.id) : nil, focused: $focused)
+        }
+        if open {
+            Text("You can change your reply until \(Format.day(campaign.replyBy)).")
+                .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
+        }
+    }
+
+    /// Why the reply cannot be changed, first, so nobody hunts for a button that is not there.
+    private var lockCard: some View {
+        Label {
+            Text(why).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "lock.fill").foregroundStyle(Theme.waiting)
+        }
+        .font(.subheadline.weight(.medium))
+        .card(tint: Theme.waiting)
+    }
+
+    private var replyCard: some View {
+        let status = mine?.status ?? .invited
+        let tint: Color = status == .accepted ? Theme.good : status == .declined ? Theme.bad : Theme.waiting
+        return HStack(spacing: 14) {
+            Image(systemName: status == .accepted ? "checkmark" : status == .declined ? "xmark" : "hourglass")
+                .font(.title2.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 52, height: 52)
+                .background(tint, in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Your store’s reply").font(.caption).foregroundStyle(.secondary)
+                Text(status.label).font(.title3.weight(.bold))
+                if status == .accepted, let mine, let d = mine.display {
+                    let earned = campaign.products.reduce(0) { $0 + mine.units(of: $1.id) * $1.supportCentsPerUnit }
+                    Text("\(d.label) · \(Format.units(mine.plannedUnits)) units · support \(Format.money(earned))")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
-                HStack(spacing: 6) {
-                    if campaign.status != .proposed { StatusChip(campaign.status) }
-                    if let mine { StatusChip(mine.status) }
-                }
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+            Spacer(minLength: 0)
         }
+        .card(tint: tint)
+        .accessibilityElement(children: .combine)
     }
 
-    private var preview: some View {
-        Section {
-            DisplaySceneView(model: sceneModel, height: 260)
-                .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
-        } header: {
-            Text("Your display")
-        } footer: {
-            Text(showDisplay
-                 ? String(localized: "\(shownFixture.label) · one pack ≈ \(DisplayLayout.unitsPerPack) units", bundle: .app)
-                 : open ? String(localized: "Choose “Take part” to plan your display.", bundle: .app)
-                 : mine?.status == .invited ? String(localized: "Your store has not replied yet.", bundle: .app)
-                 : String(localized: "Your store is not taking part.", bundle: .app))
-        }
-    }
+    // MARK: Pieces
 
-    private var sceneModel: DisplayLayout.Model {
-        DisplayLayout.Model(
-            fixture: shownFixture,
+    private func sceneModel(units: Bool) -> DisplayLayout.Model {
+        let editing = step != nil
+        return DisplayLayout.Model(
+            fixture: editing ? display : (mine?.display ?? display),
             items: campaign.products.enumerated().map { i, p in
                 .init(id: p.id, category: p.category,
-                      units: showDisplay ? (open ? unitsOf(p.id) : (mine?.units(of: p.id) ?? 0)) : 0,
+                      units: editing ? unitsOf(p.id) : (mine?.units(of: p.id) ?? 0),
                       colorIndex: i)
             },
             sign: (campaign.shortTitle, campaign.products.first.map { Format.money($0.promoPriceCents) }))
     }
 
-    private var decisionSection: some View {
-        Section("Your reply") {
-            Picker("Decision", selection: $decision) {
-                Text("Take part").tag(ReplyStatus?.some(.accepted))
-                Text("Not this time").tag(ReplyStatus?.some(.declined))
-            }
-            .pickerStyle(.segmented)
-            .accessibilityLabel("Take part or not")
-            if decision == .accepted {
-                Picker("Display", selection: $display) {
-                    ForEach(Display.allCases) { d in
-                        Label(d.label, systemImage: d.symbol).tag(d)
-                    }
-                }
-                .pickerStyle(.menu)
-            }
-        }
-    }
-
-    private var products: some View {
-        Section {
-            ForEach(Array(campaign.products.enumerated()), id: \.element.id) { i, p in
-                ProductRow(product: p, colorIndex: i,
-                           units: unitsText(for: p.id),
-                           editable: open && decision == .accepted,
-                           savedUnits: !open && mine?.status == .accepted ? mine?.units(of: p.id) : nil,
-                           focused: $focused)
-            }
-        } header: {
-            Text("Products")
-        } footer: {
-            if open && decision == .accepted {
-                Text("− and + change one pack (\(DisplayLayout.unitsPerPack) units); type any number.")
-            }
-        }
-    }
-
     private func unitsText(for id: String) -> Binding<String> {
         Binding(get: { planned[id] ?? "" }, set: { planned[id] = $0.filter(\.isNumber) })
-    }
-
-    private var saveSection: some View {
-        Section {
-            if decision == .accepted {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(Format.units(lines.reduce(0) { $0 + $1.plannedUnits })) units planned")
-                        .font(.headline.monospacedDigit())
-                    Text("Supplier support for your store: \(Format.money(support))")
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            if let error {
-                errorBanner(error)
-            }
-            Button {
-                Task { await save() }
-            } label: {
-                if busy { ProgressView().tint(Theme.onAccent) } else { Text("Save reply") }
-            }
-            .buttonStyle(.primary)
-            .disabled(busy || decision == nil || (decision == .accepted && lines.isEmpty))
-            .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-            Text(decision == .accepted && lines.isEmpty
-                 ? String(localized: "Add units for at least one product.", bundle: .app)
-                 : String(localized: "You can change your reply until \(Format.day(campaign.replyBy)).", bundle: .app))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
     }
 
     @ViewBuilder private func errorBanner(_ error: APIError) -> some View {
@@ -380,23 +632,6 @@ private struct ReplyForm: View {
             Banner(kind: .offline, message: String(localized: "Not sent: no connection. Your reply is still here; save again when you are back online.", bundle: .app))
         default:
             Banner(kind: .error, message: error.message, detail: error.issues.map { "\($0.path): \($0.message)" })
-        }
-    }
-
-    private var readOnly: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text("Your store’s reply:")
-                    if let mine { StatusChip(mine.status) }
-                }
-                if let d = mine?.display, mine?.status == .accepted {
-                    Text("\(d.label) · \(Format.units(mine?.plannedUnits ?? 0)) units")
-                        .foregroundStyle(.secondary)
-                }
-                Text(why).font(.subheadline).foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 4)
         }
     }
 
@@ -431,7 +666,19 @@ private struct ReplyForm: View {
     }
 }
 
-private struct ProductRow: View {
+extension Display {
+    /// One line under the display's name when choosing it.
+    var detail: String {
+        switch self {
+        case .shelf: return String(localized: "On the regular shelf: small and simple.", bundle: .app)
+        case .end_cap: return String(localized: "At the end of an aisle: seen by everyone passing.", bundle: .app)
+        case .floor_stand: return String(localized: "A stand of its own on the floor: the most room.", bundle: .app)
+        }
+    }
+}
+
+/// A product as a card: its colour on the display, the prices and support, and the stepper while replying.
+private struct ProductCard: View {
     let product: CampaignProduct
     let colorIndex: Int
     @Binding var units: String
@@ -442,21 +689,23 @@ private struct ProductRow: View {
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize || !editable
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Circle().fill(Theme.packColor(colorIndex)).frame(width: 12, height: 12)
+            HStack(alignment: .top, spacing: 12) {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Theme.packColor(colorIndex))
+                    .frame(width: 10, height: 44)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(product.name).font(.body.weight(.medium))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(product.name).font(.body.weight(.semibold))
                     HStack(spacing: 6) {
-                        Text(Format.money(product.promoPriceCents)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                        Text(Format.money(product.promoPriceCents)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.accent)
                         Text(Format.money(product.listPriceCents)).font(.subheadline).strikethrough().foregroundStyle(.secondary)
                             .accessibilityLabel("list price \(Format.money(product.listPriceCents))")
                     }
-                    Text("Support \(Format.money(product.supportCentsPerUnit)) / unit")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    Label("Support \(Format.money(product.supportCentsPerUnit)) / unit", systemImage: "eurosign.circle")
+                        .font(.caption.weight(.medium)).foregroundStyle(Theme.good)
                     if let savedUnits, savedUnits > 0 {
                         Text("Your units: \(Format.units(savedUnits))").font(.footnote.weight(.semibold))
                     }
@@ -467,7 +716,7 @@ private struct ProductRow: View {
                 stepper
             }
         }
-        .padding(.vertical, 2)
+        .card(padding: 14)
     }
 
     private var current: Int { Int(units) ?? 0 }
@@ -478,7 +727,7 @@ private struct ProductRow: View {
                 let n = max(0, current - DisplayLayout.unitsPerPack)
                 units = n == 0 ? "" : String(n)
             } label: {
-                Image(systemName: "minus").frame(width: 28, height: 28)
+                Image(systemName: "minus").font(.body.weight(.bold)).frame(width: 30, height: 30)
             }
             .buttonStyle(.bordered)
             .disabled(current == 0)
@@ -487,21 +736,22 @@ private struct ProductRow: View {
             TextField("0", text: $units)
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
-                .font(.body.monospacedDigit())
-                .frame(minWidth: 52, maxWidth: 80)
+                .font(.title3.weight(.bold).monospacedDigit())
+                .frame(minWidth: 52, maxWidth: 72)
                 .padding(.vertical, 6)
-                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
+                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
                 .focused(focused, equals: product.id)
                 .accessibilityLabel("Planned units of \(product.name)")
 
             Button {
                 units = String(current + DisplayLayout.unitsPerPack)
             } label: {
-                Image(systemName: "plus").frame(width: 28, height: 28)
+                Image(systemName: "plus").font(.body.weight(.bold)).frame(width: 30, height: 30)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderedProminent)
             .accessibilityLabel("\(DisplayLayout.unitsPerPack) more units of \(product.name)")
         }
         .buttonBorderShape(.circle)
+        .sensoryFeedback(.increase, trigger: current)
     }
 }

@@ -21,6 +21,7 @@ interface Operation {
 const operations: Operation[] = [
   { method: 'get', path: '/health', summary: 'Is the API up and can it reach the database', public: true },
   { method: 'get', path: '/openapi.json', summary: 'This document', public: true },
+  { method: 'get', path: '/system', summary: 'Service health: database latency, outbox lag, dead letters and order dispatches, as chain-wide counts', public: true, response: c.systemStatus },
   { method: 'get', path: '/me', summary: 'The signed-in person, their organizations, roles and permissions', anyOrganization: true, response: c.me },
   { method: 'get', path: '/products', summary: "The supplier's own products (supplier)", response: z.array(c.product) },
   { method: 'get', path: '/stores', summary: 'All stores, to choose whom to invite (supplier, chain)', response: z.array(c.store) },
@@ -39,6 +40,7 @@ const operations: Operation[] = [
     response: c.participation,
     headers: [{ name: 'If-Match', description: 'The version you edited, for example "3"' }],
   },
+  { method: 'get', path: '/stats', summary: "The store's reply record: replies, early replies, misses, streak and support won (store)", response: c.storeStats },
   { method: 'get', path: '/overview', summary: 'Proposed and confirmed campaigns with totals; category managers see their categories (chain)', response: c.overview },
   { method: 'get', path: '/members', summary: 'People and roles in your organization (members:manage)', response: c.members },
   { method: 'put', path: '/members', summary: 'Add a person by email or change their role (members:manage)', body: c.putMemberBody, response: c.member },

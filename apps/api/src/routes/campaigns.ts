@@ -300,7 +300,7 @@ export function registerCampaigns(app: FastifyInstance, ctx: Context) {
           status: body.status,
           display: body.status === 'accepted' ? body.display : null,
           version: eb('version', '+', 1),
-          responded_at: new Date(),
+          responded_at: ctx.now(),
           responded_by: user.id,
         }))
         .where('campaign_id', '=', id)

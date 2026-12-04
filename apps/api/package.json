@@ -9,6 +9,7 @@
     "migrate": "tsx --env-file=../../.env.development src/migrate.ts",
     "seed": "tsx --env-file=../../.env.development src/seed.ts",
     "test": "vitest run",
+    "bench": "tsx bench/deadline-rush.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {

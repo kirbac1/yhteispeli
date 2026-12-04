@@ -1,3 +1,4 @@
+import { trace } from '@opentelemetry/api';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
 import { z, ZodError } from 'zod';
@@ -13,6 +14,7 @@ import { registerCampaigns } from './routes/campaigns';
 import { registerDev } from './routes/dev';
 import { registerMembers } from './routes/members';
 import { registerReference } from './routes/reference';
+import { registerSystem, type AuthMode } from './routes/system';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -30,6 +32,20 @@ declare module 'fastify' {
   }
 }
 
+export const TRACE_HEADER = 'x-trace-id';
+// lock_not_available, query_canceled (statement_timeout) and deadlock_detected.
+const BUSY_CODES = new Set(['55P03', '57014', '40P01']);
+
+const TRACEPARENT = /^[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$/;
+
+export function traceIdOf(traceparent: string | string[] | undefined): string | null {
+  const span = trace.getActiveSpan()?.spanContext();
+  if (span && trace.isSpanContextValid(span)) return span.traceId;
+  const match = typeof traceparent === 'string' ? TRACEPARENT.exec(traceparent.trim()) : null;
+  // All zeros is the spec's "invalid" id.
+  return match && !/^0+$/.test(match[1]!) ? match[1]! : null;
+}
+
 export interface AppOptions {
   db: Db;
   verifier: TokenVerifier;
@@ -37,13 +53,15 @@ export interface AppOptions {
   signDevToken?: (userId: string) => Promise<string>;
   now?: () => Date;
   logger?: boolean;
+  // Shown on GET /system. Defaults to demo with the dev sign-in, else Entra ID.
+  auth?: AuthMode;
 }
 
 export function buildApp(options: AppOptions): FastifyInstance {
   // Logs carry method, path, status and timing, never request bodies or tokens.
   const app = Fastify({ logger: options.logger ? { level: 'info' } : false });
   const now = options.now ?? (() => new Date());
-  const ctx: Context = { db: options.db, today: () => helsinkiDate(now()) };
+  const ctx: Context = { db: options.db, today: () => helsinkiDate(now()), now };
 
   app.decorate('routeList', [] as { method: string; url: string }[]);
   app.addHook('onRoute', (route) => {
@@ -61,6 +79,14 @@ export function buildApp(options: AppOptions): FastifyInstance {
     if (req.routeOptions.config.anyOrganization) return;
     const organization = req.headers[ORGANIZATION_HEADER];
     req.user = actingAs(req.identity, typeof organization === 'string' ? organization : undefined);
+  });
+
+  // The trace id goes back on every response, so a support ticket, a curl or the web app can
+  // name the exact trace to open in Application Insights. With tracing on it is the request's
+  // span; otherwise the caller's W3C traceparent, which the span would have continued anyway.
+  app.addHook('onSend', async (req, reply) => {
+    const id = traceIdOf(req.headers.traceparent);
+    if (id) reply.header(TRACE_HEADER, id);
   });
 
   // Messages come back in the language the request's Accept-Language asks for.
@@ -89,6 +115,21 @@ export function buildApp(options: AppOptions): FastifyInstance {
       return reply
         .status(status)
         .send({ error: 'invalid_request', message: fi ? `Pyyntö ei kelpaa: ${detail}` : detail });
+    }
+    const pgCode = (error as { code?: unknown }).code;
+    if (typeof pgCode === 'string' && BUSY_CODES.has(pgCode)) {
+      // Waited too long for a lock or a statement (db.ts timeouts), or lost a deadlock: nothing
+      // was saved, so the same request is safe to send again.
+      req.log.warn({ pgCode }, 'database busy');
+      return reply
+        .status(503)
+        .header('retry-after', '1')
+        .send({
+          error: 'busy',
+          message: fi
+            ? 'Palvelu on juuri nyt ruuhkainen, eikä mitään tallennettu. Yritä hetken päästä uudelleen.'
+            : 'The service is busy right now and nothing was saved. Try again in a moment.',
+        });
     }
     req.log.error(error);
     return reply.status(500).send({
@@ -119,6 +160,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   });
   app.get('/openapi.json', { config: { public: true } }, async () => openApiDocument(!!options.signDevToken));
 
+  registerSystem(app, ctx, options.auth ?? (options.signDevToken ? 'demo' : 'entra'));
   registerReference(app, ctx);
   registerCampaigns(app, ctx);
   registerMembers(app, ctx);

@@ -1,6 +1,7 @@
 import { sql, type Kysely, type RawBuilder } from 'kysely';
 import type { z } from 'zod';
-import type { campaignListQuery, CampaignDetail, CampaignStatus, CampaignSummary, Overview } from '@yhteispeli/contracts';
+import type { campaignListQuery, CampaignDetail, CampaignStatus, CampaignSummary, Overview, StoreStats } from '@yhteispeli/contracts';
+import { addDays } from './domain';
 import type { CurrentUser } from './auth';
 import type { Database } from './db';
 import { replyOpen } from './domain';
@@ -72,6 +73,10 @@ function listFilters(user: CurrentUser, query: ListQuery, today: string) {
   if (query.state === 'replied') {
     parts.push(sql`and ${open} and exists (
       select 1 from participations x where x.campaign_id = c.id and x.status <> 'invited' ${mine})`);
+  }
+  if (query.state === 'joined') {
+    parts.push(sql`and exists (
+      select 1 from participations x where x.campaign_id = c.id and x.status = 'accepted' ${mine})`);
   }
   if (query.state === 'closed') {
     parts.push(sql`and (c.status in ('confirmed', 'cancelled') or (c.status = 'proposed' and c.reply_by < ${today}))`);
@@ -303,4 +308,54 @@ export async function audit(
     .insertInto('audit_log')
     .values({ user_id: user.id, action, organization_id: user.orgId, campaign_id: campaignId, detail })
     .execute();
+}
+
+// A store's reply record. One row per invitation (not per campaign line), newest reply-by first,
+// so the streak is counted in JavaScript where it reads plainly.
+export async function storeStats(db: Kysely<Database>, storeId: string, today: string): Promise<StoreStats> {
+  const { rows } = await sql<{ reply_by: string; status: string; campaign_status: string; early: boolean }>`
+    select c.reply_by, x.status, c.status as campaign_status,
+           coalesce((x.responded_at at time zone 'Europe/Helsinki')::date <= c.reply_by - 2, false) as early
+    from participations x
+    join campaigns c on c.id = x.campaign_id
+    where x.store_id = ${storeId}
+    order by c.reply_by desc, c.id`.execute(db);
+  const support = await sql<{ cents: number | null }>`
+    select sum(pl.planned_units * cp.support_cents_per_unit) as cents
+    from participation_lines pl
+    join participations x on x.campaign_id = pl.campaign_id and x.store_id = pl.store_id
+    join campaigns c on c.id = pl.campaign_id
+    join campaign_products cp on cp.campaign_id = pl.campaign_id and cp.product_id = pl.product_id
+    where pl.store_id = ${storeId} and x.status = 'accepted' and c.status <> 'cancelled'`.execute(db);
+
+  const week = addDays(today, 6);
+  const isOpen = (r: (typeof rows)[number]) => r.campaign_status === 'proposed' && r.reply_by >= today;
+  let replied = 0, early = 0, missed = 0, awaiting = 0, dueThisWeek = 0;
+  // Decided: replied, or closed without a reply. Open invitations not yet replied to neither keep nor break a streak.
+  const decided: boolean[] = [];
+  for (const r of rows) {
+    const answered = r.status !== 'invited';
+    if (answered) {
+      replied++;
+      if (r.early) early++;
+      decided.push(true);
+    } else if (isOpen(r)) {
+      awaiting++;
+      if (r.reply_by <= week) dueThisWeek++;
+    } else {
+      missed++;
+      decided.push(false);
+    }
+  }
+  let streak = 0;
+  while (streak < decided.length && decided[streak]) streak++;
+  let bestStreak = 0, run = 0;
+  for (const d of decided) {
+    run = d ? run + 1 : 0;
+    bestStreak = Math.max(bestStreak, run);
+  }
+  return {
+    replied, early, missed, streak, bestStreak, awaiting, dueThisWeek,
+    supportCents: Number(support.rows[0]?.cents ?? 0),
+  };
 }

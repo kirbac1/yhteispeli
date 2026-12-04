@@ -1,7 +1,7 @@
 import { afterAll, beforeEach } from 'vitest';
 import { buildApp } from '../src/app';
 import { devTokens } from '../src/auth';
-import { createDb } from '../src/db';
+import { createDb, type DbTimeouts } from '../src/db';
 import { resetData, seed, type Actor, type SeedResult } from '../src/seed';
 import { testDatabaseUrl } from './global-setup';
 
@@ -15,8 +15,8 @@ export const day = (offset: number) => {
 
 // A small world: 2 suppliers with 5 products each, 4 stores (the 3rd and 4th run by one
 // retailer), 1 chain office, and a few people with other roles (see SeedResult.people).
-export function useTestApp() {
-  const db = createDb(testDatabaseUrl);
+export function useTestApp(timeouts?: DbTimeouts) {
+  const db = createDb(testDatabaseUrl, timeouts);
   const tokens = devTokens('test-secret-at-least-16-chars');
   let clock = new Date(`${TODAY}T10:00:00+02:00`);
   const app = buildApp({ db, verifier: tokens, signDevToken: tokens.sign, now: () => clock });

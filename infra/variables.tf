@@ -130,3 +130,17 @@ variable "enable_snowflake_export" {
   description = "Create the storage account where analytics/load.py puts the app's tables for Snowflake to load."
   default     = false
 }
+
+variable "alert_email" {
+  type        = string
+  description = <<-EOT
+    Where the alerts in alerts.tf send their email. Empty (the default) creates no alerts at
+    all: each log alert rule costs about 1.5 EUR a month and the availability test a little
+    per run, so they are opt-in. See docs/adr/0008-scale-and-observability.md.
+  EOT
+  default     = ""
+  validation {
+    condition     = var.alert_email == "" || can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
+    error_message = "alert_email must be an email address, or empty for no alerts."
+  }
+}

@@ -131,8 +131,24 @@ export interface Database {
 
 export type Db = Kysely<Database>;
 
-export function createDb(connectionString: string): Db {
-  return new Kysely<Database>({
-    dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max: 10 }) }),
+export interface DbTimeouts {
+  // How long a statement waits for a row lock before giving up (Postgres error 55P03).
+  lockTimeoutMs?: number;
+  // How long any one statement may run (57014). 0 turns a limit off.
+  statementTimeoutMs?: number;
+}
+
+// At a reply-by deadline many stores save at once. A request stuck behind a lock should fail
+// fast with a "try again" (503) rather than hold a pooled connection until every pool is full.
+export function createDb(
+  connectionString: string,
+  { lockTimeoutMs = 3_000, statementTimeoutMs = 10_000 }: DbTimeouts = {},
+): Db {
+  const pool = new pg.Pool({
+    connectionString,
+    max: 10,
+    ...(lockTimeoutMs ? { lock_timeout: lockTimeoutMs } : {}),
+    ...(statementTimeoutMs ? { statement_timeout: statementTimeoutMs } : {}),
   });
+  return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
 }

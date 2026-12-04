@@ -22,7 +22,7 @@ struct RootView: View {
             case .starting:
                 ProgressView().task { await model.restore() }
             case .signedOut:
-                SignInView()
+                LandingView()
             case .signedIn:
                 if let active = model.active {
                     home(for: active)
@@ -39,8 +39,8 @@ struct RootView: View {
 
     @ViewBuilder private func home(for membership: Membership) -> some View {
         switch membership.organization.kind {
-        case .store: InvitationsView(membership: membership)
-        case .supplier: CampaignsView(membership: membership)
+        case .store: StoreTabs(membership: membership)
+        case .supplier: SupplierTabs(membership: membership)
         case .chain: OverviewView(membership: membership)
         }
     }
@@ -57,6 +57,7 @@ struct HomeToolbar: ToolbarContent {
 /// Who you are, which organization you act for, switching, signing out.
 struct AccountMenu: View {
     @Environment(AppModel.self) private var model
+    @State private var switching = false
 
     var body: some View {
         Menu {
@@ -68,15 +69,18 @@ struct AccountMenu: View {
                             set: { model.switchTo($0) }
                         )) {
                             ForEach(me.memberships) { m in
-                                Label("\(m.organization.name) · \(m.role.label)", systemImage: icon(m.organization.kind))
+                                Label("\(m.organization.name) · \(m.role.label)", systemImage: m.organization.kind.symbol)
                                     .tag(m.organization.id)
                             }
                         }
                         .pickerStyle(.inline)
                     } else {
-                        Label(active.organization.name, systemImage: icon(active.organization.kind))
+                        Label(active.organization.name, systemImage: active.organization.kind.symbol)
                     }
                 }
+            }
+            Button { switching = true } label: {
+                Label("Switch user", systemImage: "person.2.badge.gearshape")
             }
             Button(role: .destructive) { model.signOut() } label: {
                 Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
@@ -86,23 +90,8 @@ struct AccountMenu: View {
                 .imageScale(.large)
                 .accessibilityLabel("Account and organization")
         }
-    }
-
-    private func icon(_ kind: OrgKind) -> String {
-        switch kind {
-        case .store: return "storefront"
-        case .supplier: return "shippingbox"
-        case .chain: return "building.2"
+        .sheet(isPresented: $switching) {
+            SwitchUserView(current: model.active?.organization.kind ?? .store)
         }
-    }
-}
-
-/// The acting organization under the title, so a person in two stores always sees which one they reply for.
-struct OrganizationCaption: View {
-    let membership: Membership
-    var body: some View {
-        Text("\(membership.organization.name) · \(membership.role.label)")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
     }
 }

@@ -6,93 +6,110 @@ import SwiftUI
 struct CampaignsView: View {
     let membership: Membership
     @Environment(AppModel.self) private var model
-    @State private var state: Loadable<[CampaignSummary]> = .loading
+    @Environment(SupplierCampaigns.self) private var store
+    private var state: Loadable<[CampaignSummary]> { store.state }
 
     private static let order: [CampaignStatus] = [.proposed, .draft, .confirmed, .cancelled]
 
     var body: some View {
         NavigationStack {
             LoadableView(state: state, retry: load) { campaigns in
-                List {
-                    Section {
-                        OrganizationCaption(membership: membership)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
-                        if let cachedAt = state.cachedAt {
-                            OfflineBanner(cachedAt: cachedAt).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-                        }
+                CardScreen {
+                    OrganizationCard(membership: membership)
+                    if let cachedAt = state.cachedAt { OfflineBanner(cachedAt: cachedAt) }
+                    if campaigns.isEmpty {
+                        ContentUnavailableView("No campaigns yet", systemImage: "megaphone",
+                                               description: Text("Suggest your items to stores from the Suggest items tab."))
+                    } else {
+                        SupplierScoreCard(campaigns: campaigns)
                     }
                     ForEach(Self.order, id: \.self) { status in
                         let group = campaigns.filter { $0.status == status }
                         if !group.isEmpty {
-                            Section {
-                                ForEach(group) { CampaignRow(campaign: $0, showSupplier: false) }
-                            } header: {
-                                Text(status == .proposed ? String(localized: "Waiting for stores (\(group.count))", bundle: .app) : "\(status.label) (\(group.count))")
-                            } footer: {
-                                if status == .draft { Text("Invite stores to drafts on the web.") }
-                            }
+                            CardHeading(text: status == .proposed ? String(localized: "Waiting for stores (\(group.count))", bundle: .app) : "\(status.label) (\(group.count))")
+                            ForEach(group) { CampaignCard(campaign: $0, showSupplier: false) }
                         }
-                    }
-                }
-                .listSectionSpacing(.compact)
-                .overlay {
-                    if campaigns.isEmpty {
-                        ContentUnavailableView("No campaigns yet", systemImage: "megaphone",
-                                               description: Text("Create a campaign on the web; it shows up here."))
                     }
                 }
                 .refreshable { await load() }
             }
-            .navigationTitle("Campaigns")
+            .navigationTitle("All campaigns")
             .toolbar { HomeToolbar() }
             .navigationDestination(for: CampaignSummary.self) { c in
                 CampaignDetailView(campaignId: c.id, title: c.shortTitle, membership: membership, onChange: load)
             }
-            .task { await load() }
         }
     }
 
-    private func load() async {
-        do {
-            let fetched = try await model.client.campaigns()
-            state = .loaded(fetched.value, cachedAt: fetched.cachedAt)
-        } catch let error as APIError {
-            if !model.handle(error), state.value == nil { state = .failed(error) }
-        } catch {}
+    private func load() async { await store.load(model) }
+}
+
+/// A supplier's progress across its proposed campaigns: how many invited stores have answered.
+private struct SupplierScoreCard: View {
+    let campaigns: [CampaignSummary]
+
+    var body: some View {
+        let open = campaigns.filter { $0.status == .proposed }
+        let replies = open.reduce(ReplyCounts(awaiting: 0, accepted: 0, declined: 0)) {
+            ReplyCounts(awaiting: $0.awaiting + $1.replies.awaiting, accepted: $0.accepted + $1.replies.accepted,
+                        declined: $0.declined + $1.replies.declined)
+        }
+        let answered = replies.accepted + replies.declined
+        let share = replies.total == 0 ? 0 : Double(answered) / Double(replies.total)
+        HStack(spacing: 16) {
+            ProgressRing(value: share, size: 76, line: 9) {
+                Text(verbatim: "\(Int((share * 100).rounded()))%").font(.headline.weight(.heavy).monospacedDigit())
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(Format.units(replies.accepted)) stores in").font(.title3.weight(.bold))
+                Text("\(Format.units(answered)) of \(Format.units(replies.total)) invited stores have answered")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .card(tint: Theme.accent)
+        .accessibilityElement(children: .combine)
     }
 }
 
-struct CampaignRow: View {
+/// One campaign for a supplier or the chain office: what, when, and how stores are answering.
+struct CampaignCard: View {
     let campaign: CampaignSummary
     var showSupplier: Bool
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        NavigationLink(value: campaign) {
-            VStack(alignment: .leading, spacing: 6) {
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-                layout {
-                    Text(showSupplier ? campaign.title : campaign.shortTitle).font(.headline)
-                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                    StatusChip(campaign.status)
+        CardLink(value: campaign) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
+                    CategoryBadge(category: campaign.offer?.categories.first, size: 44)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(campaign.shortTitle).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
+                        Text(showSupplier ? campaign.supplier.name : Format.period(campaign.startsOn, campaign.endsOn))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
                 }
-                Label(Format.period(campaign.startsOn, campaign.endsOn), systemImage: "calendar")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                if campaign.status == .proposed {
-                    Label(Format.replyBy(campaign.replyBy), systemImage: "clock")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    if campaign.status == .proposed && campaign.replyOpen() {
+                        CountdownChip(replyBy: campaign.replyBy)
+                    } else {
+                        StatusChip(campaign.status)
+                    }
                 }
                 if campaign.replies.total > 0 {
                     ReplyBar(replies: campaign.replies)
-                    Text("\(Format.units(campaign.plannedUnits)) units · support \(Format.money(campaign.supportCents))")
-                        .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    HStack(spacing: 16) {
+                        Label(Format.units(campaign.plannedUnits), systemImage: "shippingbox.fill")
+                        Label(Format.money(campaign.supportCents), systemImage: "eurosign.circle.fill")
+                    }
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.secondary)
                 }
             }
-            .padding(.vertical, 4)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -114,20 +131,17 @@ struct CampaignDetailView: View {
 
     var body: some View {
         LoadableView(state: state, retry: load) { c in
-            List {
+            CardScreen {
                 header(c)
-                if let cachedAt = state.cachedAt {
-                    Section { OfflineBanner(cachedAt: cachedAt) }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-                }
+                if let cachedAt = state.cachedAt { OfflineBanner(cachedAt: cachedAt) }
                 summary(c)
                 if membership.can(.campaignsWrite), c.status == .proposed { confirmSection(c) }
                 if let notice, !(membership.can(.campaignsWrite) && c.status == .proposed) {
-                    Section { Banner(kind: .success, message: notice) }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                    Banner(kind: .success, message: notice)
                 }
                 productsSection(c)
                 repliesSection(c)
             }
-            .listSectionSpacing(.compact)
             .refreshable { await load() }
         }
         .navigationTitle(title)
@@ -136,38 +150,52 @@ struct CampaignDetailView: View {
     }
 
     private func header(_ c: CampaignDetail) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(c.shortTitle).font(.title2.weight(.bold))
+        HStack(alignment: .top, spacing: 12) {
+            CategoryBadge(category: c.products.first?.category, size: 54)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(c.shortTitle).font(.title3.weight(.bold)).fixedSize(horizontal: false, vertical: true)
                 Text(c.supplier.name).font(.subheadline).foregroundStyle(.secondary)
                 Label(Format.period(c.startsOn, c.endsOn), systemImage: "calendar").font(.subheadline).foregroundStyle(.secondary)
-                Label(c.status == .proposed ? Format.replyBy(c.replyBy) : String(localized: "Reply by \(Format.day(c.replyBy))", bundle: .app), systemImage: "clock")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                StatusChip(c.status)
+                HStack(spacing: 6) {
+                    if c.status == .proposed && c.replyOpen { CountdownChip(replyBy: c.replyBy) } else { StatusChip(c.status) }
+                }
+                .padding(.top, 2)
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+            Spacer(minLength: 0)
         }
+        .card()
     }
 
+    /// How stores are answering: a ring for the share that said yes, then four numbers.
     @ViewBuilder private func summary(_ c: CampaignDetail) -> some View {
-        Section("Store replies") {
-            ReplyBar(replies: c.replies).padding(.vertical, 4)
-        }
-        Section {
-            StatGrid {
-                StatTile(label: "Accepted", value: Format.units(c.replies.accepted), symbol: "checkmark.circle", tint: Theme.good)
-                StatTile(label: "Awaiting", value: Format.units(c.replies.awaiting), symbol: "clock", tint: Theme.waiting)
-                StatTile(label: "Planned units", value: Format.units(c.plannedUnits), symbol: "shippingbox")
-                StatTile(label: "Support", value: Format.money(c.supportCents), symbol: "eurosign.circle")
+        let answered = c.replies.accepted + c.replies.declined
+        HStack(spacing: 16) {
+            ProgressRing(value: c.replies.total == 0 ? 0 : Double(answered) / Double(c.replies.total), tint: Theme.good, size: 72, line: 9) {
+                Text(verbatim: "\(answered)").font(.headline.weight(.heavy).monospacedDigit())
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
+            VStack(alignment: .leading, spacing: 6) {
+                Text("\(Format.units(answered)) of \(Format.units(c.replies.total)) stores answered").font(.headline)
+                ReplyBar(replies: c.replies)
+            }
         }
+        .card()
+        // The rest in one row: what the accepted stores add up to.
+        HStack(alignment: .top, spacing: 0) {
+            InlineStat(value: Format.units(c.replies.accepted), label: String(localized: "Accepted", bundle: .app),
+                       symbol: "checkmark.circle.fill", tint: Theme.good)
+            Divider()
+            InlineStat(value: Format.units(c.plannedUnits), label: String(localized: "Planned units", bundle: .app),
+                       symbol: "shippingbox.fill", tint: Theme.accent)
+            Divider()
+            InlineStat(value: Format.money(c.supportCents), label: String(localized: "Support", bundle: .app),
+                       symbol: "eurosign.circle.fill", tint: Theme.good)
+        }
+        .card(padding: 12)
     }
 
     private func confirmSection(_ c: CampaignDetail) -> some View {
-        Section {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Ready to go?", systemImage: "flag.checkered").font(.headline)
             Text(c.replies.accepted > 0
                  ? String(localized: "Confirm to go ahead with the \(c.replies.accepted) stores that accepted. Stores that have not replied are left out.", bundle: .app)
                  : String(localized: "You can confirm once at least one store has accepted.", bundle: .app))
@@ -192,50 +220,62 @@ struct CampaignDetailView: View {
                      ? String(localized: "Stores that accepted go ahead (\(c.replies.accepted)). Stores that have not replied are left out (\(c.replies.awaiting)). Stores can no longer change their replies.", bundle: .app)
                      : String(localized: "Stores that accepted go ahead (\(c.replies.accepted)). Stores can no longer change their replies.", bundle: .app))
             }
-            .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
         }
+        .card(tint: Theme.accent)
     }
 
-    private func productsSection(_ c: CampaignDetail) -> some View {
-        Section("Products") {
-            ForEach(Array(c.products.enumerated()), id: \.element.id) { i, p in
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Circle().fill(Theme.packColor(i)).frame(width: 12, height: 12).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(p.name).font(.body.weight(.medium))
-                        Text("\(Format.money(p.promoPriceCents)) (list \(Format.money(p.listPriceCents))) · support \(Format.money(p.supportCentsPerUnit)) / unit")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        Text("\(Category.title(p.category)) · GTIN \(p.gtin)").font(.footnote).foregroundStyle(.tertiary)
+    @ViewBuilder private func productsSection(_ c: CampaignDetail) -> some View {
+        CardHeading(text: String(localized: "Products", bundle: .app))
+        ForEach(Array(c.products.enumerated()), id: \.element.id) { i, p in
+            HStack(alignment: .top, spacing: 12) {
+                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.packColor(i))
+                    .frame(width: 10, height: 44).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(p.name).font(.body.weight(.semibold))
+                    HStack(spacing: 6) {
+                        Text(Format.money(p.promoPriceCents)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.accent)
+                        Text(Format.money(p.listPriceCents)).font(.subheadline).strikethrough().foregroundStyle(.secondary)
                     }
+                    Label("Support \(Format.money(p.supportCentsPerUnit)) / unit", systemImage: "eurosign.circle")
+                        .font(.caption.weight(.medium)).foregroundStyle(Theme.good)
+                    Text("\(Category.title(p.category)) · GTIN \(p.gtin)").font(.caption).foregroundStyle(.tertiary)
                 }
             }
+            .card(padding: 14)
+            .accessibilityElement(children: .combine)
         }
     }
 
-    private func repliesSection(_ c: CampaignDetail) -> some View {
+    @ViewBuilder private func repliesSection(_ c: CampaignDetail) -> some View {
         let shown = c.participations.filter { filter == nil || $0.status == filter }
-        return Section {
-            Picker("Show", selection: $filter) {
-                Text("All").tag(ReplyStatus?.none)
-                Text("Accepted").tag(ReplyStatus?.some(.accepted))
-                Text("Declined").tag(ReplyStatus?.some(.declined))
-                Text("Awaiting").tag(ReplyStatus?.some(.invited))
-            }
-            .pickerStyle(.segmented)
-            if shown.isEmpty {
-                Text(c.participations.isEmpty ? String(localized: "No stores invited yet.", bundle: .app) : String(localized: "No stores here.", bundle: .app)).foregroundStyle(.secondary)
-            }
-            ForEach(shown) { p in
+        CardHeading(text: String(localized: "Stores (\(Format.units(c.participations.count)))", bundle: .app))
+        Picker("Show", selection: $filter) {
+            Text("All").tag(ReplyStatus?.none)
+            Text("Accepted").tag(ReplyStatus?.some(.accepted))
+            Text("Declined").tag(ReplyStatus?.some(.declined))
+            Text("Awaiting").tag(ReplyStatus?.some(.invited))
+        }
+        .pickerStyle(.segmented)
+        if shown.isEmpty {
+            Text(c.participations.isEmpty ? String(localized: "No stores invited yet.", bundle: .app) : String(localized: "No stores here.", bundle: .app))
+                .foregroundStyle(.secondary).card()
+        }
+        ForEach(shown) { p in
+            HStack(spacing: 12) {
+                Image(systemName: "storefront.fill")
+                    .foregroundStyle(statusTint(p.status))
+                    .frame(width: 40, height: 40)
+                    .background(statusTint(p.status).opacity(0.14), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     // Name and chip on one line when they fit, stacked at large text sizes.
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(p.storeName).font(.body.weight(.medium))
+                            Text(p.storeName).font(.body.weight(.semibold))
                             Spacer(minLength: 8)
                             StatusChip(p.status)
                         }
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(p.storeName).font(.body.weight(.medium))
+                            Text(p.storeName).font(.body.weight(.semibold))
                             StatusChip(p.status)
                         }
                     }
@@ -243,10 +283,17 @@ struct CampaignDetailView: View {
                         .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
-                .accessibilityElement(children: .combine)
             }
-        } header: {
-            Text("Stores (\(Format.units(c.participations.count)))")
+            .card(padding: 12)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func statusTint(_ s: ReplyStatus) -> Color {
+        switch s {
+        case .accepted: return Theme.good
+        case .declined: return Theme.bad
+        case .invited: return Theme.waiting
         }
     }
 
@@ -286,42 +333,42 @@ struct OverviewView: View {
     var body: some View {
         NavigationStack {
             LoadableView(state: state, retry: load) { overview in
-                List {
-                    Section {
-                        OrganizationCaption(membership: membership)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
-                        if let categories = membership.categories {
-                            Banner(kind: .info, message: String(localized: "Showing campaigns with products in your categories: \(categories.map(Category.name).joined(separator: ", ")).", bundle: .app))
-                                .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                CardScreen {
+                    OrganizationCard(membership: membership)
+                    if let categories = membership.categories {
+                        Banner(kind: .info, message: String(localized: "Showing campaigns with products in your categories: \(categories.map(Category.name).joined(separator: ", ")).", bundle: .app))
+                    }
+                    if let cachedAt = state.cachedAt ?? pager.state.cachedAt { OfflineBanner(cachedAt: cachedAt) }
+                    let replies = overview.totals.replies
+                    let answered = replies.accepted + replies.declined
+                    HStack(spacing: 16) {
+                        ProgressRing(value: replies.total == 0 ? 0 : Double(answered) / Double(replies.total), tint: Theme.good, size: 72, line: 9) {
+                            Text(verbatim: "\(replies.total == 0 ? 0 : Int((Double(answered) / Double(replies.total) * 100).rounded()))%")
+                                .font(.headline.weight(.heavy).monospacedDigit())
                         }
-                        if let cachedAt = state.cachedAt ?? pager.state.cachedAt {
-                            OfflineBanner(cachedAt: cachedAt).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Store replies").font(.headline)
+                            ReplyBar(replies: replies)
                         }
                     }
-                    Section("Totals") {
-                        StatGrid {
-                            StatTile(label: "Campaigns", value: Format.units(overview.totals.campaigns), symbol: "megaphone")
-                            StatTile(label: "Awaiting reply", value: Format.units(overview.totals.awaiting), symbol: "clock", tint: Theme.waiting)
-                            StatTile(label: "Planned units", value: Format.units(overview.totals.plannedUnits), symbol: "shippingbox")
-                            StatTile(label: "Supplier support", value: Format.wholeMoney(overview.totals.supportCents), symbol: "eurosign.circle")
-                        }
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
+                    .card()
+                    HStack(alignment: .top, spacing: 0) {
+                        InlineStat(value: Format.units(overview.totals.campaigns), label: String(localized: "Campaigns", bundle: .app),
+                                   symbol: "megaphone.fill", tint: Theme.accent)
+                        Divider()
+                        InlineStat(value: Format.units(overview.totals.plannedUnits), label: String(localized: "Planned units", bundle: .app),
+                                   symbol: "shippingbox.fill", tint: Theme.packColor(1))
+                        Divider()
+                        InlineStat(value: Format.wholeMoney(overview.totals.supportCents), label: String(localized: "Supplier support", bundle: .app),
+                                   symbol: "eurosign.circle.fill", tint: Theme.good)
                     }
-                    Section("Store replies") {
-                        ReplyBar(replies: overview.totals.replies).padding(.vertical, 4)
-                    }
+                    .card(padding: 12)
                     if overview.totals.campaigns == 0 {
-                        Section { Text("No supplier has proposed a campaign yet.").foregroundStyle(.secondary) }
+                        Text("No supplier has proposed a campaign yet.").foregroundStyle(.secondary).card()
                     } else {
-                        Section {
-                            CampaignFilters(pager: pager, states: [.open, .closed], regions: overview.regions ?? [])
-                                .listRowBackground(Color.clear)
-                                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                        }
-                        CampaignRows(pager: pager) {
-                            CampaignRow(campaign: $0, showSupplier: true)
+                        FilterCard(pager: pager, states: [.open, .closed], regions: overview.regions ?? [])
+                        CampaignCards(pager: pager) {
+                            CampaignCard(campaign: $0, showSupplier: true)
                         } empty: {
                             if pager.query.text.isEmpty {
                                 ContentUnavailableView("No campaigns match.", systemImage: "megaphone")
@@ -331,7 +378,6 @@ struct OverviewView: View {
                         }
                     }
                 }
-                .listSectionSpacing(.compact)
                 .refreshable {
                     async let totals: Void = load()
                     async let list: Void = pager.reload(model)

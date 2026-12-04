@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify';
-import { campaignListQuery, type Overview } from '@yhteispeli/contracts';
+import { campaignListQuery, type Overview, type StoreStats } from '@yhteispeli/contracts';
 import { permissionsFor, requirePermission } from '../auth';
 import { currentIdentity, currentUser, type Context } from '../context';
-import { campaignPage, campaignTotals } from '../queries';
+import { forbidden } from '../errors';
+import { campaignPage, campaignTotals, storeStats } from '../queries';
 
 export function registerReference(app: FastifyInstance, ctx: Context) {
   app.get('/me', { config: { anyOrganization: true } }, async (req) => {
@@ -41,6 +42,15 @@ export function registerReference(app: FastifyInstance, ctx: Context) {
       .orderBy('name')
       .execute();
     return stores.map((s) => ({ ...s, region: s.region ?? '' }));
+  });
+
+  app.get('/stats', async (req): Promise<StoreStats> => {
+    const user = currentUser(req);
+    requirePermission(user, 'campaigns:read');
+    if (user.orgKind !== 'store') {
+      throw forbidden('Reply stats are for stores. Act for a store to see them.', 'Vastaustilasto on kaupoille. Toimi kaupan puolesta nähdäksesi sen.');
+    }
+    return storeStats(ctx.db, user.orgId, ctx.today());
   });
 
   app.get('/overview', async (req): Promise<Overview> => {

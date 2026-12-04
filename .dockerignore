@@ -18,6 +18,9 @@ docs
 # ...except the diagrams the web app's landing page shows.
 !docs/architecture.svg
 !docs/workflow.svg
+!docs/integrations.svg
+!docs/observability.svg
+!docs/benchmark.json
 **/*.md
 docker-compose.yml
 apps/api/test

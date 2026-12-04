@@ -82,55 +82,6 @@ struct ReplyBar: View {
     }
 }
 
-/// A number with a label, for summaries.
-/// Two or more tiles a row; one a row at accessibility text sizes, where two columns would break
-/// labels mid-word and money values across lines.
-struct StatGrid<Content: View>: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        let columns = typeSize.isAccessibilitySize
-            ? [GridItem(.flexible(), alignment: .top)]
-            : [GridItem(.adaptive(minimum: 150), spacing: 10, alignment: .top)]
-        LazyVGrid(columns: columns, spacing: 10) { content }
-    }
-}
-
-struct StatTile: View {
-    let label: LocalizedStringKey
-    let value: String
-    var symbol: String
-    var tint: Color = Theme.accent
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label(label, systemImage: symbol)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .labelStyle(TintedIconLabel(tint: tint))
-            Text(value)
-                .font(.title2.weight(.bold).monospacedDigit())
-                .minimumScaleFactor(0.7)
-                .lineLimit(2)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct TintedIconLabel: LabelStyle {
-    let tint: Color
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 6) {
-            configuration.icon.foregroundStyle(tint)
-            configuration.title
-        }
-    }
-}
-
 /// A notice inside a screen: an error from the API, being offline, or a confirmation.
 struct Banner: View {
     enum Kind { case error, offline, success, info }

@@ -18,7 +18,8 @@ const config = loadConfig();
 const db = createDb(config.databaseUrl);
 const dev = config.devAuthSecret ? devTokens(config.devAuthSecret) : null;
 const verifier = config.entra ? entraTokens(config.entra) : dev!;
-const app = buildApp({ db, verifier, signDevToken: dev?.sign, logger: true });
+const auth = config.entra ? (dev ? 'entra+demo' : 'entra') : 'demo';
+const app = buildApp({ db, verifier, signDevToken: dev?.sign, logger: true, auth });
 
 const shutdown = async () => {
   await app.close();

@@ -6,8 +6,9 @@ import type { DevUsers, OrgKind } from '@yhteispeli/contracts';
 import type { Model } from '../components/display-scene';
 import { Brand, DisplayScene, ErrorNote, Load } from '../components/ui';
 import { api, home, startSession, useLoad } from '../lib/api';
+import { useBenchmark } from '../lib/benchmark';
 import { units } from '../lib/format';
-import { LanguageSwitch, useT } from '../lib/i18n';
+import { currentLang, LanguageSwitch, useT } from '../lib/i18n';
 import type { Messages } from '../lib/messages';
 
 // The three kinds of display, as a store would set them up.
@@ -63,8 +64,9 @@ const roadmapStates: ('done' | 'next' | 'later')[] = ['done', 'done', 'done', 'n
 // The diagrams are copied from docs/ into public/docs/ before every build (scripts/copy-docs.mjs),
 // so the page always shows what the docs hold. The sizes only reserve space while they load.
 const diagrams = [
-  { name: 'architecture', width: 1400, height: 800 },
-  { name: 'workflow', width: 1440, height: 860 },
+  { name: 'architecture', width: 1400, height: 940, full: false },
+  { name: 'workflow', width: 1440, height: 1050, full: false },
+  { name: 'integrations', width: 1440, height: 940, full: true },
 ] as const;
 
 // In the order of the decision records in messages (landing.adrs).
@@ -77,6 +79,7 @@ const adrFiles = [
   '0005-sql-and-contracts.md',
   '0006-azure-container-apps.md',
   '0007-server-side-lists.md',
+  '0008-scale-and-observability.md',
 ];
 
 export default function Landing() {
@@ -243,9 +246,10 @@ export default function Landing() {
               ))}
             </ol>
           </article>
-          {diagrams.map(({ name, width, height }, i) => (
+          <HoldsUp />
+          {diagrams.map(({ name, width, height, full }, i) => (
             <Fragment key={name}>
-              <article className="card diagram">
+              <article className={`card diagram${full ? ' full' : ''}`}>
                 <h3>{t.landing.diagrams[name].title}</h3>
                 <p className="lede">{t.landing.diagrams[name].note}</p>
                 <a className="shot" href={`/docs/${name}.svg`} target="_blank" rel="noopener">
@@ -286,5 +290,73 @@ export default function Landing() {
         <span>{t.landing.footerNote}</span>
       </footer>
     </main>
+  );
+}
+
+// Will it work, scale and be observable: each answer with its measured number and a link to
+// the proof. The numbers come from docs/benchmark.json, so they are the last real run.
+function HoldsUp() {
+  const t = useT();
+  const h = t.landing.holdsUp;
+  const bench = useBenchmark();
+  const rush = bench?.deadlineRush;
+  const items = [
+    {
+      key: 'works',
+      ...h.items.works,
+      a: bench
+        ? h.items.works.a(bench.totals.lostUpdates, bench.totals.tornTotals, units(bench.twoWritersOneReply.pairs))
+        : null,
+      links: [
+        [h.links.tests, `${repo}/blob/main/apps/api/test/concurrency.test.ts`],
+        [h.links.adr4, `${repo}/blob/main/docs/adr/0004-concurrency.md`],
+      ],
+    },
+    {
+      key: 'scales',
+      ...h.items.scales,
+      a: bench && rush ? h.items.scales.a(units(bench.setup.stores), bench.setup.inFlight, rush.writes.p95, units(rush.writes.perSecond + rush.reads.perSecond)) : null,
+      links: [
+        [h.links.bench, `${repo}/blob/main/apps/api/bench/deadline-rush.ts`],
+        [h.links.adr8, `${repo}/blob/main/docs/adr/0008-scale-and-observability.md`],
+      ],
+    },
+    {
+      key: 'observable',
+      ...h.items.observable,
+      links: [
+        [h.links.alerts, `${repo}/blob/main/infra/alerts.tf`],
+        [h.links.adr8, `${repo}/blob/main/docs/adr/0008-scale-and-observability.md`],
+      ],
+    },
+  ];
+  return (
+    <article className="card holds-up">
+      <h3>{h.title}</h3>
+      <p className="lede">{h.note}</p>
+      <ol className="answers">
+        {items.map((item) => (
+          <li key={item.key}>
+            <b>{item.q}</b>
+            {typeof item.a === 'string' && <span>{item.a}</span>}
+            <span className="proof">
+              {h.proof}:{' '}
+              {item.links.map(([label, href], i) => (
+                <Fragment key={href}>
+                  {i > 0 && ' · '}
+                  <a href={href} target="_blank" rel="noopener">
+                    {label} ↗
+                  </a>
+                </Fragment>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {bench && <p className="muted small">{h.measured(new Date(bench.ranAt).toLocaleDateString(currentLang() === 'fi' ? 'fi-FI' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>}
+      <a className="button" href="/system">
+        {h.open} →
+      </a>
+    </article>
   );
 }
