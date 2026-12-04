@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import type { CampaignDetail, Display, Participation } from '@yhteispeli/contracts';
+import type { CampaignDetail, Display, OrderDispatch, Participation } from '@yhteispeli/contracts';
 import { PACK_COLORS, UNITS_PER_PACK } from '../../../components/display-scene';
 import { DisplayScene, ErrorNote, Load, Shell, Status } from '../../../components/ui';
 import { ApiError, api, can, readSession, useLoad } from '../../../lib/api';
@@ -26,6 +26,11 @@ function Invitation() {
       {(c) => <ReplyForm key={c.participations[0]?.version} campaign={c} reload={campaign.reload} />}
     </Load>
   );
+}
+
+function discountPct(listPriceCents: number, promoPriceCents: number): number | null {
+  if (listPriceCents <= 0 || promoPriceCents >= listPriceCents) return null;
+  return Math.round(((listPriceCents - promoPriceCents) / listPriceCents) * 100);
 }
 
 function ReplyForm({ campaign: c, reload }: { campaign: CampaignDetail; reload: () => void }) {
@@ -82,6 +87,10 @@ function ReplyForm({ campaign: c, reload }: { campaign: CampaignDetail; reload: 
       ? t.closedOn(date(c.replyBy))
       : t.supplierHas(all.campaignStatus[c.status]);
 
+  const fillQuickUnits = () => {
+    setPlanned(Object.fromEntries(c.products.map((p) => [p.id, '24'])));
+  };
+
   return (
     <form onSubmit={save}>
       <p className="crumbs">
@@ -107,31 +116,37 @@ function ReplyForm({ campaign: c, reload }: { campaign: CampaignDetail; reload: 
               </tr>
             </thead>
             <tbody>
-              {c.products.map((p, i) => (
-                <tr key={p.id}>
-                  <td>
-                    <span className="legend">
-                      <i style={{ background: PACK_COLORS[i % PACK_COLORS.length] }} />
-                    </span>
-                    {p.name}
-                    <div className="muted small">{t.list(money(p.listPriceCents))}</div>
-                  </td>
-                  <td className="num">{money(p.promoPriceCents)}</td>
-                  <td className="num">{money(p.supportCentsPerUnit)}</td>
-                  <td className="num">
-                    <input
-                      className={`units${notWhole.includes(p) && decision === 'accepted' ? ' invalid' : ''}`}
-                      type="number"
-                      min={0}
-                      step={1}
-                      aria-label={t.plannedOf(p.name)}
-                      value={planned[p.id]}
-                      disabled={!open || decision !== 'accepted'}
-                      onChange={(e) => setPlanned({ ...planned, [p.id]: e.target.value })}
-                    />
-                  </td>
-                </tr>
-              ))}
+              {c.products.map((p, i) => {
+                const off = discountPct(p.listPriceCents, p.promoPriceCents);
+                return (
+                  <tr key={p.id}>
+                    <td>
+                      <span className="legend">
+                        <i style={{ background: PACK_COLORS[i % PACK_COLORS.length] }} />
+                      </span>
+                      {p.name}
+                      <div className="muted small">{t.list(money(p.listPriceCents))}</div>
+                    </td>
+                    <td className="num">
+                      {money(p.promoPriceCents)}
+                      {off ? <span className="chip discount">−{off} %</span> : null}
+                    </td>
+                    <td className="num">{money(p.supportCentsPerUnit)}</td>
+                    <td className="num">
+                      <input
+                        className={`units${notWhole.includes(p) && decision === 'accepted' ? ' invalid' : ''}`}
+                        type="number"
+                        min={0}
+                        step={1}
+                        aria-label={t.plannedOf(p.name)}
+                        value={planned[p.id]}
+                        disabled={!open || decision !== 'accepted'}
+                        onChange={(e) => setPlanned({ ...planned, [p.id]: e.target.value })}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
 
@@ -160,10 +175,16 @@ function ReplyForm({ campaign: c, reload }: { campaign: CampaignDetail; reload: 
                 )}
               </div>
               {decision === 'accepted' && (
-                <p className="muted">
-                  {t.planned(units(lines.reduce((n, l) => n + l.plannedUnits, 0)))}{' '}
-                  <b>{money(support)}</b>
-                </p>
+                <div className="row" style={{ marginTop: 14, flexWrap: 'wrap' }}>
+                  <p className="muted" style={{ margin: 0 }}>
+                    {t.planned(units(lines.reduce((n, l) => n + l.plannedUnits, 0)))}{' '}
+                    <b>{money(support)}</b>
+                  </p>
+                  <span className="spacer" />
+                  <button type="button" className="secondary small-button" onClick={fillQuickUnits}>
+                    {t.fillQuick}
+                  </button>
+                </div>
               )}
               {decision === 'accepted' && notWhole.length > 0 && (
                 <p className="error" role="alert">
@@ -185,7 +206,9 @@ function ReplyForm({ campaign: c, reload }: { campaign: CampaignDetail; reload: 
                 <button type="submit" disabled={busy || !decision || (decision === 'accepted' && (lines.length === 0 || notWhole.length > 0))}>
                   {busy ? t.saving : t.save}
                 </button>
-                <span className="muted small">{t.changeUntil(date(c.replyBy))}</span>
+                <span className="muted small">
+                  {decision === 'accepted' && lines.length === 0 ? t.enterAtLeastOne : t.changeUntil(date(c.replyBy))}
+                </span>
               </div>
             </div>
           ) : (
@@ -193,6 +216,7 @@ function ReplyForm({ campaign: c, reload }: { campaign: CampaignDetail; reload: 
               <p style={{ marginTop: 0 }}>
                 {t.yourStoresReply} <Status status={mine.status} /> {mine.display && `· ${all.display[mine.display]}`}
               </p>
+              {c.status === 'confirmed' && mine.status === 'accepted' && <StoreDispatch campaignId={c.id} />}
               <p className="muted" style={{ marginBottom: 0 }}>
                 {why}
               </p>
@@ -226,5 +250,26 @@ function ReplyForm({ campaign: c, reload }: { campaign: CampaignDetail; reload: 
         </section>
       </div>
     </form>
+  );
+}
+
+// The API scopes GET /campaigns/:id/dispatches strictly to this store's own order.
+function StoreDispatch({ campaignId }: { campaignId: string }) {
+  const dispatches = useLoad(() => api<OrderDispatch[]>(`/campaigns/${campaignId}/dispatches`), [campaignId]);
+  const all = useT();
+  const mine = dispatches.data?.[0];
+  if (dispatches.loading || dispatches.error) return null;
+  return (
+    <p>
+      {all.invitation.yourOrder}{' '}
+      {mine ? (
+        <>
+          <span className={`chip ${mine.status}`}>{all.campaign.dispatchStatus[mine.status]}</span>{' '}
+          {mine.externalOrderRef && <span className="mono">{mine.externalOrderRef}</span>}
+        </>
+      ) : (
+        <span className="muted">{all.invitation.orderQueued}</span>
+      )}
+    </p>
   );
 }

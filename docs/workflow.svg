@@ -113,7 +113,7 @@
   <text x="590" y="343" class="sans card-title">Plan Display in 3D &amp; Save Reply (Parallel per Store)</text>
   <text x="562" y="366" class="mono card-api">PUT /campaigns/:id/participations/:storeId   If-Match: "1"</text>
   <text x="562" y="388" class="sans card-text">• Store sees ONLY its own invitation &amp; reply (other stores' plans are isolated)</text>
-  <text x="562" y="405" class="sans card-text">• Picks shelf / end_cap / floor_stand + units (live Three.js / SceneKit preview)</text>
+  <text x="562" y="405" class="sans card-text">• Picks shelf / end_cap / floor_stand + units (live SVG / SceneKit preview)</text>
   <text x="562" y="422" class="sans card-text">• Takes campaign FOR SHARE (parallel across stores); stale version → 412</text>
   <text x="562" y="439" class="sans card-text">• Increments version, returns new ETag, writes participation_lines + audit_log</text>
 

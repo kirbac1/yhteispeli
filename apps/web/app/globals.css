@@ -1,4 +1,4 @@
-/* Brand colour: an orange close to K-group's. Change --brand to retheme everything. */
+/* Warm orange accent. Change --brand to retheme everything. */
 :root {
   --brand: #ff6a00;
   --brand-dark: #d95a00;
@@ -73,6 +73,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 button.secondary, .button.secondary { background: var(--gray-bg); color: var(--ink); }
 button.secondary:hover:not(:disabled), .button.secondary:hover { background: #e6e1db; }
 button.danger { background: var(--red-bg); color: var(--red); }
+button.danger:hover:not(:disabled) { background: #f8d4cf; color: var(--red); }
 button.link { background: none; color: var(--muted); padding: 0; font-weight: 500; }
 button.link:hover { background: none; color: var(--ink); }
 
@@ -94,7 +95,7 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 input[type='checkbox'], input[type='radio'] { accent-color: var(--brand); width: 17px; height: 17px; }
 input.money { width: 92px; text-align: right; }
 input.units { width: 96px; text-align: right; }
-input.units.invalid { border-color: var(--coral, #d9534f); box-shadow: 0 0 0 3px rgba(217, 83, 79, 0.15); }
+input.units.invalid { border-color: var(--red); box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.15); }
 .fields { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 16px; margin-top: 18px; }
 label.field, .fields label { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
 .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
@@ -112,10 +113,16 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 
 .chip { display: inline-block; border-radius: 999px; padding: 3px 11px; font-size: 0.76rem; font-weight: 700; background: var(--gray-bg); color: var(--ink-2); white-space: nowrap; }
 .chip.proposed, .chip.invited { background: var(--amber-bg); color: var(--amber); }
-.chip.confirmed, .chip.accepted { background: var(--green-bg); color: var(--green); }
-.chip.cancelled, .chip.declined { background: var(--red-bg); color: var(--red); }
+.chip.confirmed, .chip.accepted, .chip.dispatched { background: var(--green-bg); color: var(--green); }
+.chip.cancelled, .chip.declined, .chip.failed { background: var(--red-bg); color: var(--red); }
 .chip.draft { background: var(--gray-bg); }
 .chip.brand { background: var(--brand-tint); color: var(--brand-dark); }
+.chip.discount { background: var(--green-bg); color: var(--green); margin-left: 6px; font-size: 0.72rem; padding: 2px 7px; }
+.filter-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filter-pills button { background: var(--gray-bg); color: var(--ink-2); padding: 6px 12px; font-size: 0.84rem; font-weight: 600; }
+.filter-pills button:hover:not(:disabled) { background: #e6e1db; }
+.filter-pills button.active { background: var(--ink); color: #fff; }
+.dispatch-banner { background: var(--green-bg); color: var(--green); border-radius: 12px; padding: 12px 16px; margin: 16px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.92rem; }
 
 /* At chain scale the figures run to millions: tiles wrap onto another row rather than spill. */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 22px 0; }
@@ -213,7 +220,9 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
   .hero h1 { font-size: 2.4rem; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .fields { grid-template-columns: 1fr 1fr; }
-  .who-text, .top nav { display: none; }
+  .who-text { display: none; }
+  .top .row { height: auto; min-height: 58px; flex-wrap: wrap; row-gap: 8px; padding-block: 8px; }
+  .top nav { margin-left: 0; }
 }
 
 /* FI / EN */

@@ -51,14 +51,14 @@ function stackGroups(t: Messages): { title: string; items: string[]; next?: bool
   const i = t.landing.stackItems;
   return [
     { title: g.backend, items: ['Node.js', 'TypeScript', 'Fastify', 'Zod', 'Kysely', 'PostgreSQL', i.outbox] },
-    { title: g.frontend, items: ['Next.js', 'React', 'SVG'] },
+    { title: g.frontend, items: ['Next.js', 'React', 'SVG', 'SwiftUI (iOS)'] },
     { title: g.cloud, items: ['Azure Container Apps', 'Terraform', 'Microsoft Entra ID', 'OpenTelemetry', 'GitHub OIDC'] },
-    { title: g.quality, items: [i.realPostgres, i.concurrency, i.openapi, i.prReview] },
-    { title: g.next, items: [i.dbt, i.assistant], next: true },
+    { title: g.data, items: [i.dbt, i.realPostgres, i.concurrency, i.openapi, i.prReview] },
+    { title: g.next, items: [i.assistant], next: true },
   ];
 }
 
-const roadmapStates: ('done' | 'next' | 'later')[] = ['done', 'done', 'next', 'later'];
+const roadmapStates: ('done' | 'next' | 'later')[] = ['done', 'done', 'done', 'next'];
 
 export default function Landing() {
   const router = useRouter();

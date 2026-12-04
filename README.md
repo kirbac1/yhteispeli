@@ -91,8 +91,9 @@ apps/api/             Fastify 5, TypeScript, Kysely, OpenTelemetry, outbox worke
   migrations/         plain SQL (001_init.sql, 002_outbox_and_entra.sql)
   src/                routes, auth (Entra ID + dev stub), messaging, telemetry, worker, OpenAPI
   test/               Vitest against real PostgreSQL (flows, roles, concurrency, outbox, Entra ID)
-apps/web/             Next.js 16, React 19
+apps/web/             Next.js 16, React 19 (SVG display previews, FI/EN i18n)
 packages/contracts/   zod schemas (HTTP + versioned events), roles and permissions
+analytics/            dbt reporting models (staging views, fact & regional marts, data tests)
 infra/                Terraform for Azure Container Apps, PostgreSQL 17, Service Bus, Key Vault, App Insights
 ios/                  iPhone app (see ios/DESIGN.md)
 docs/adr/             architecture decision records
@@ -147,7 +148,7 @@ Permissions say what you may do. Scope says what you see:
 |---|---|---|
 | 1. Plan together | Built | Campaigns, store replies, roles and scopes, people management, display previews, audit log, API and concurrency tests |
 | 2. Ordering and Azure | Built | Transactional outbox + worker + Azure Service Bus (idempotent consumer, retries, dead-letter and replay), Entra ID JWKS token verifier, OpenTelemetry (Azure Monitor / OTLP + `traceparent` forwarding), Terraform + OIDC GitHub Actions deploy to Azure Container Apps |
-| 3. Results | Later | Sales results with dbt |
+| 3. Reporting with dbt | Built | Staging views, `fct_planned_lines`, `rpt_units_by_region`, `rpt_supplier_campaigns`, and business-rule data tests ([analytics/README.md](analytics/README.md)) |
 | 4. Campaign assistant | Later | Drafts campaigns for a person to review |
 
 In the public demo (`PUBLIC_DEMO=1`), ordering dispatches go to a deterministic stub, sign-in uses the local picker stub (Entra ID verifier is enabled when `ENTRA_TENANT_ID` and `ENTRA_CLIENT_ID` are configured), and the audit log is written but has no screen yet.
