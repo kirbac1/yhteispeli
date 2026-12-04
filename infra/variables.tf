@@ -124,3 +124,9 @@ variable "analytics_cron" {
   description = "When dbt rebuilds the reporting tables, as cron in UTC: after the demo reset at 01:00."
   default     = "30 1 * * *"
 }
+
+variable "enable_snowflake_export" {
+  type        = bool
+  description = "Create the storage account where analytics/load.py puts the app's tables for Snowflake to load."
+  default     = false
+}

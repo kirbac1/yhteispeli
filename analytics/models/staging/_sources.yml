@@ -1,9 +1,10 @@
 version: 2
 
-# The app's own tables, read as they are. dbt never writes to them.
+# The app's own tables, read as they are. dbt never writes to them. On PostgreSQL they are
+# the app's public schema; on Snowflake, the RAW schema that load.py fills.
 sources:
   - name: app
-    schema: public
+    schema: "{{ 'raw' if target.type == 'snowflake' else 'public' }}"
     tables:
       - name: organizations
       - name: products

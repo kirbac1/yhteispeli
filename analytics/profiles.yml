@@ -1,5 +1,6 @@
-# Connection details come from the environment; run.py fills them from DATABASE_URL,
-# so dbt uses the same database setting as the API (local Postgres, or Azure in the job).
+# Connection details come from the environment. The default target is the app's PostgreSQL:
+# run.py fills it from DATABASE_URL, the same setting the API uses. The snowflake target
+# (--target snowflake) reads the SNOWFLAKE_* variables, the same ones load.py uses.
 yhteispeli:
   target: default
   outputs:
@@ -13,5 +14,16 @@ yhteispeli:
       # Azure Database for PostgreSQL requires TLS; the local docker Postgres has none.
       sslmode: "{{ env_var('DBT_SSLMODE') }}"
       # Reports go to their own schemas (analytics_staging, analytics_marts), never public.
+      schema: analytics
+      threads: 4
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', '') }}"
+      # Key-pair sign-in; the private key stays outside the repo.
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'YHTEISPELI_TRANSFORMER') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'YHTEISPELI_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'YHTEISPELI') }}"
       schema: analytics
       threads: 4

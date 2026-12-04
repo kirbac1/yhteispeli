@@ -1,11 +1,12 @@
 -- For suppliers: per campaign, how stores replied and what the support will cost.
+-- Plain SQL that runs the same on PostgreSQL and Snowflake (no FILTER, no :: casts).
 with replies as (
   select
     campaign_id,
     count(*) as invited,
-    count(*) filter (where reply_status = 'accepted') as accepted,
-    count(*) filter (where reply_status = 'declined') as declined,
-    count(*) filter (where reply_status = 'invited') as awaiting
+    sum(case when reply_status = 'accepted' then 1 else 0 end) as accepted,
+    sum(case when reply_status = 'declined' then 1 else 0 end) as declined,
+    sum(case when reply_status = 'invited' then 1 else 0 end) as awaiting
   from {{ ref('stg_participations') }}
   group by 1
 ),
@@ -25,11 +26,11 @@ select
   coalesce(r.declined, 0) as declined,
   coalesce(r.awaiting, 0) as awaiting,
   -- Share of invited stores that answered at all, and of those, how many said yes.
-  round((r.accepted + r.declined)::numeric / nullif(r.invited, 0), 3) as response_rate,
-  round(r.accepted::numeric / nullif(r.accepted + r.declined, 0), 3) as acceptance_rate,
+  round((r.accepted + r.declined) * 1.0 / nullif(r.invited, 0), 3) as response_rate,
+  round(r.accepted * 1.0 / nullif(r.accepted + r.declined, 0), 3) as acceptance_rate,
   coalesce(l.planned_units, 0) as planned_units,
   round(coalesce(l.support_eur, 0), 2) as support_eur
 from {{ ref('stg_campaigns') }} c
-join {{ ref('stg_suppliers') }} su using (supplier_id)
-left join replies r using (campaign_id)
-left join lines l using (campaign_id)
+join {{ ref('stg_suppliers') }} su on su.supplier_id = c.supplier_id
+left join replies r on r.campaign_id = c.campaign_id
+left join lines l on l.campaign_id = c.campaign_id

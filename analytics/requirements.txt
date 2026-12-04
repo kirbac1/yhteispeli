@@ -1,2 +1,6 @@
 dbt-core==1.12.8
 dbt-postgres==1.11.0
+# Snowflake: dbt's adapter, which brings snowflake-connector-python (used by load.py too).
+dbt-snowflake==1.12.6
+# Uploads the exported files to Azure Blob Storage, where Snowflake reads them.
+azure-storage-blob==12.31.1

@@ -3,7 +3,7 @@
 select
   region,
   category,
-  date_trunc('month', starts_on)::date as month,
+  cast(date_trunc('month', starts_on) as date) as month,
   count(distinct store_id) as stores,
   count(distinct campaign_id) as campaigns,
   sum(planned_units) as planned_units,
