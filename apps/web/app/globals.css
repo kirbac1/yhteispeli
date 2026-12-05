@@ -1,7 +1,11 @@
-/* Warm orange accent. Change --brand to retheme everything. */
+/* Warm orange accent. --brand is for fills without text (the mark, bars, underlines, outlines). Text on orange
+   uses --cta, orange text --brand-dark: both keep 4.5:1, which white on --brand (2.9:1) does not.
+   test/contrast.test.mjs checks the pairs. */
 :root {
   --brand: #ff6a00;
-  --brand-dark: #d95a00;
+  --cta: #c44f00;
+  --cta-hover: #a83a00;
+  --brand-dark: #b54800;
   --brand-tint: #fff1e6;
   --ink: #1f1f1f;
   --ink-2: #3d3d3d;
@@ -9,7 +13,7 @@
   --line: #ebe7e2;
   --bg: #faf8f5;
   --panel: #ffffff;
-  --green: #1f8a5b;
+  --green: #1c784a;
   --green-bg: #e6f4ec;
   --amber: #8a5a00;
   --amber-bg: #fff4d6;
@@ -63,11 +67,11 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; }
 .org-switch { font-size: 0.85rem; border-radius: 999px; padding: 5px 10px; }
 
 button, .button {
-  background: var(--brand); color: #fff; border: 0; border-radius: 999px; padding: 10px 20px;
+  background: var(--cta); color: #fff; border: 0; border-radius: 999px; padding: 10px 20px;
   font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
   transition: background 0.15s, transform 0.15s;
 }
-button:hover:not(:disabled), .button:hover { background: var(--brand-dark); text-decoration: none; }
+button:hover:not(:disabled), .button:hover { background: var(--cta-hover); text-decoration: none; }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.4; cursor: default; }
 button.secondary, .button.secondary { background: var(--gray-bg); color: var(--ink); }
@@ -177,7 +181,7 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 .hero-header { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px 40px; align-items: end; margin-bottom: 16px; }
 .eyebrow { display: inline-block; background: var(--brand-tint); color: var(--brand-dark); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 0.78rem; }
 .hero-header h1 { font-size: 2.75rem; line-height: 1.05; margin: 10px 0 0; letter-spacing: -0.035em; }
-.hero-header h1 em { font-style: normal; color: var(--brand); }
+.hero-header h1 em { font-style: normal; color: var(--cta); }
 .hero-copy .lead { font-size: 1.02rem; line-height: 1.48; color: var(--ink-2); margin: 0; max-width: 520px; }
 .hero-actions { display: flex; gap: 10px; margin-top: 13px; flex-wrap: wrap; }
 .section-title { display: flex; align-items: baseline; gap: 12px; margin: 34px 0 16px; }
@@ -196,7 +200,7 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 .showcase h3 .chip { font-size: 0.7rem; }
 .features { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .features li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 0.92rem; }
-.features li::before { content: ''; width: 18px; height: 18px; margin-top: 2px; border-radius: 6px; background: var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.features li::before { content: ''; width: 18px; height: 18px; margin-top: 2px; border-radius: 6px; background: var(--cta) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
 .features b { display: block; }
 .features span { color: var(--muted); }
 .stack { display: grid; gap: 14px; }
@@ -245,7 +249,7 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 /* FI / EN */
 .lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: #fff; margin: 0 10px; }
 .lang-switch button { background: transparent; color: var(--muted); border: 0; border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; box-shadow: none; min-height: 0; }
-.lang-switch button[aria-pressed='true'] { background: var(--brand); color: #fff; }
+.lang-switch button[aria-pressed='true'] { background: var(--cta); color: #fff; }
 .lang-switch button:not([aria-pressed='true']):hover { color: var(--ink, #1d1d1b); background: rgba(0, 0, 0, 0.05); }
 
 .people-search { width: 100%; max-width: 520px; margin: 0 0 16px; }
@@ -351,7 +355,7 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 .story-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .story-controls .small-button { padding: 4px 10px; font-size: 0.78rem; }
 .story-active { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; flex-wrap: wrap; }
-.story-step-num { display: inline-grid; place-items: center; padding: 2px 8px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 0.74rem; font-weight: 800; }
+.story-step-num { display: inline-grid; place-items: center; padding: 2px 8px; border-radius: 999px; background: var(--cta); color: #fff; font-size: 0.74rem; font-weight: 800; }
 .story-narration { font-size: 0.86rem; }
 .story-progress { height: 4px; background: #f2ebe1; overflow: hidden; }
 .story-progress span { display: block; height: 100%; background: var(--brand); transition: width 120ms linear; }
@@ -364,7 +368,7 @@ label.field, .fields label { display: flex; flex-direction: column; gap: 5px; fo
 .story-chapter.active { background: var(--brand-tint); border-color: var(--brand); color: var(--brand-dark); font-weight: 700; }
 .story-chapter-idx { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; flex-shrink: 0; font-size: 0.72rem; font-weight: 800; background: #e8e2da; color: var(--ink); }
 .story-chapter.done .story-chapter-idx { background: var(--green); color: #fff; }
-.story-chapter.active .story-chapter-idx { background: var(--brand); color: #fff; }
+.story-chapter.active .story-chapter-idx { background: var(--cta); color: #fff; }
 @media (max-width: 900px) {
   .story-chapters { grid-template-columns: 1fr 1fr; }
 }

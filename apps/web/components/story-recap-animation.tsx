@@ -334,7 +334,7 @@ function SceneCreate({ u, copy }: { u: number; copy: ReturnType<typeof useT>['la
         </text>
 
         {/* Composer Header */}
-        <text x="26" y="64" fontSize="9.8" fontWeight="800" fill="#ff6a00" letterSpacing="0.08em">
+        <text x="26" y="64" fontSize="9.8" fontWeight="800" fill="#b54800" letterSpacing="0.08em">
           {copy.scene1.formEyebrow}
         </text>
         <rect x="26" y="73" width="500" height="36" rx="9" fill="#fffbf6" stroke="#f6d5b8" strokeWidth="1.4" />
@@ -1268,8 +1268,8 @@ export function StoryRecapAnimation({ embedded = false }: { embedded?: boolean }
               <circle cx="2" cy="2" r="1.1" fill="#d8cfc3" opacity="0.48" />
             </pattern>
             <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#ff6a00" />
-              <stop offset="100%" stopColor="#ea580c" />
+              <stop offset="0%" stopColor="#c44f00" />
+              <stop offset="100%" stopColor="#a83a00" />
             </linearGradient>
             <linearGradient id="areaGreen" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#22c55e" stopOpacity="0.26" />
