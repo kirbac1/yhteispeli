@@ -126,12 +126,12 @@ function PeopleView({ data, state }: { data: Members; state: Loaded<Members> }) 
         }}
       >
         <h2>{t.add}</h2>
-        <div className="actions" style={{ marginTop: 0 }}>
-          <label className="field" style={{ flex: 1 }}>
+        <div className="actions people-add" style={{ marginTop: 0 }}>
+          <label className="field people-add-email">
             {t.email}
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.test" />
           </label>
-          <label className="field">
+          <label className="field people-add-role">
             {t.role}
             <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
               {data.roles.map((r) => (
@@ -141,7 +141,7 @@ function PeopleView({ data, state }: { data: Members; state: Loaded<Members> }) 
               ))}
             </select>
           </label>
-          <button type="submit" disabled={busy} style={{ alignSelf: 'flex-end' }}>
+          <button type="submit" disabled={busy} className="people-add-submit">
             {t.addButton}
           </button>
         </div>

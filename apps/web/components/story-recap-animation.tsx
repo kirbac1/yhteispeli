@@ -1149,13 +1149,13 @@ function SceneHappy({ u, t, copy }: { u: number; t: number; copy: ReturnType<typ
 
 /** On phones the whole 1,000-wide scene would leave its text about 4 px tall, so the scene is drawn about twice as
  * big and a camera pans across it, left to right, timed to where each scene's action is. */
-const PHONE_VIEW_W = 480;
+const PHONE_VIEW_W = 560;
 const PHONE_PANS: { from: number; to: number; x0: number; x1: number }[] = [
-  { from: 0.14, to: 0.5, x0: 12, x1: 443 }, // the supplier, then the campaign form and its button
-  { from: 0.15, to: 0.55, x0: 12, x1: 480 }, // the campaign, then the invites reaching the stores
-  { from: 0.6, to: 0.78, x0: 12, x1: 504 }, // the iOS reply is confirmed, then the web one
-  { from: 0.2, to: 0.7, x0: 12, x1: 440 }, // the shoppers, then the end cap
-  { from: 0.15, to: 0.85, x0: 12, x1: 504 }, // suppliers, store owners, shoppers
+  { from: 0.14, to: 0.5, x0: 20, x1: 402 }, // supplier card, then full campaign composer cleanly framed
+  { from: 0.15, to: 0.55, x0: 20, x1: 422 }, // supplier & hub, then all 4 store invite cards
+  { from: 0.55, to: 0.76, x0: 14, x1: 428 }, // iOS mobile reply, then desktop web reply
+  { from: 0.2, to: 0.72, x0: 16, x1: 424 }, // long shopper queue, then promo end-cap & checkout
+  { from: 0.15, to: 0.85, x0: 20, x1: 424 }, // suppliers, store owners, shoppers
 ];
 /** Where a scene looks settled: its parts have come in and it has not started to fade. */
 const SETTLED = Math.round(SCENE_MS * 0.78);
@@ -1195,7 +1195,7 @@ export function StoryRecapAnimation({ embedded = false }: { embedded?: boolean }
   }, []);
 
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 600px)');
+    const query = window.matchMedia('(max-width: 680px)');
     const update = () => setPhone(query.matches);
     update();
     query.addEventListener('change', update);
@@ -1242,19 +1242,21 @@ export function StoryRecapAnimation({ embedded = false }: { embedded?: boolean }
   const card = (
     <div ref={cardRef} className="story-card" id="how-it-works" role="region" aria-label={copy.ariaLabel}>
       <div className="story-bar">
-        <div className="story-active">
-          <span className="story-step-num">{sceneIdx + 1}/5</span>
-          <strong>{copy.chapters[sceneIdx]}</strong>
-          <span className="muted story-narration">— {copy.narrations[sceneIdx]}</span>
+        <div className="story-bar-top">
+          <div className="story-head">
+            <span className="story-step-num">{sceneIdx + 1}/5</span>
+            <strong>{copy.chapters[sceneIdx]}</strong>
+          </div>
+          <div className="story-controls">
+            <button type="button" className="secondary small-button" onClick={() => setSpeed((s) => (s === 1 ? 1.5 : 1))}>
+              {speed}×
+            </button>
+            <button type="button" className="secondary small-button" onClick={() => setPaused((p) => !p)}>
+              {paused ? `▶ ${copy.play}` : `❚❚ ${copy.pause}`}
+            </button>
+          </div>
         </div>
-        <div className="story-controls">
-          <button type="button" className="secondary small-button" onClick={() => setSpeed((s) => (s === 1 ? 1.5 : 1))}>
-            {speed}×
-          </button>
-          <button type="button" className="secondary small-button" onClick={() => setPaused((p) => !p)}>
-            {paused ? `▶ ${copy.play}` : `❚❚ ${copy.pause}`}
-          </button>
-        </div>
+        <span className="muted story-narration">{copy.narrations[sceneIdx]}</span>
       </div>
 
       <div className="story-progress" aria-hidden>

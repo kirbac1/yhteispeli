@@ -211,11 +211,11 @@ function CampaignView({ campaign: c, state }: { campaign: CampaignDetail; state:
             </div>
             <input
               type="search"
+              className="store-search"
               value={storeQuery}
               onChange={(e) => setStoreQuery(e.target.value)}
               placeholder={t.searchStores}
               aria-label={t.searchStores}
-              style={{ width: 220 }}
             />
           </div>
           {visibleParticipations.length === 0 ? (

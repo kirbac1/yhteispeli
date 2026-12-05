@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useState } from 'react';
 import type { DevUsers, OrgKind } from '@yhteispeli/contracts';
 import { StoryRecapAnimation } from '../components/story-recap-animation';
-import { Brand, ErrorNote, Load } from '../components/ui';
+import { Brand, ErrorNote } from '../components/ui';
 import { api, home, startSession, useLoad } from '../lib/api';
 import { useBenchmark } from '../lib/benchmark';
 import { units } from '../lib/format';
@@ -60,6 +60,21 @@ export default function Landing() {
     return () => clearTimeout(id);
   }, [search]);
   const users = useLoad(() => api<DevUsers>(`/dev/users${q ? `?q=${encodeURIComponent(q)}` : ''}`), [q]);
+  // While the API restarts (a deploy) the list fails or comes late: the role cards stay, only the person picker
+  // waits, and a failed load tries again every 3 s for half a minute before it asks.
+  const [retries, setRetries] = useState(0);
+  const gaveUp = Boolean(users.error) && retries >= 10;
+  useEffect(() => {
+    if (users.data) setRetries(0);
+  }, [users.data]);
+  useEffect(() => {
+    if (!users.error || retries >= 10) return;
+    const id = setTimeout(() => {
+      setRetries((n) => n + 1);
+      users.reload();
+    }, 3000);
+    return () => clearTimeout(id);
+  }, [users.error, users.reload, retries]);
   const [chosen, setChosen] = useState<Partial<Record<OrgKind, string>>>({});
   const [error, setError] = useState<unknown>();
 
@@ -124,47 +139,73 @@ export default function Landing() {
           placeholder={t.landing.searchPeople}
           aria-label={t.landing.searchPeople}
         />
-        <Load state={users}>
-          {(data) => (
-            <div className="roles">
-              {(['supplier', 'store', 'chain'] as const).map((kind) => (
-                <section key={kind} className="card role-card">
-                  <span className="icon" aria-hidden>
-                    {roleIcons[kind]}
-                  </span>
-                  <h3>{t.landing.roles[kind].title}</h3>
-                  <p>{t.landing.roles[kind].text}</p>
-                  {data[kind].length > 0 && (
-                    <select
-                      aria-label={t.landing.person(t.landing.roles[kind].title)}
-                      value={chosen[kind] ?? `${data[kind][0]?.userId}:${data[kind][0]?.organizationId}`}
-                      onChange={(e) => setChosen({ ...chosen, [kind]: e.target.value })}
-                    >
-                      {Object.entries(Object.groupBy(data[kind], (u) => u.region ?? u.organization)).map(([group, list]) => (
-                        <optgroup key={group} label={group}>
-                          {list!.map((u) => (
-                            <option key={`${u.userId}:${u.organizationId}`} value={`${u.userId}:${u.organizationId}`}>
-                              {kind === 'store' ? `${u.organization} — ` : ''}
-                              {u.userName}, {t.roles[u.role]}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                  )}
-                  {data[kind].length === 0 ? (
-                    <p className="muted small">{t.landing.noMatch}</p>
-                  ) : data.matches[kind] > data[kind].length ? (
-                    <p className="muted small">{t.landing.showing(units(data[kind].length), units(data.matches[kind]))}</p>
-                  ) : null}
-                  <button onClick={() => signIn(kind, data[kind])} disabled={data[kind].length === 0}>
-                    {t.landing.roles[kind].signIn}
-                  </button>
-                </section>
-              ))}
-            </div>
-          )}
-        </Load>
+        {gaveUp && (
+          <div className="error" role="alert">
+            {users.error}
+            <button
+              className="secondary small-button"
+              onClick={() => {
+                setRetries(0);
+                users.reload();
+              }}
+            >
+              {t.landing.tryAgain}
+            </button>
+          </div>
+        )}
+        <div className="roles">
+          {(['supplier', 'store', 'chain'] as const).map((kind) => {
+            const data = users.data;
+            return (
+              <section key={kind} className="card role-card">
+                <span className="icon" aria-hidden>
+                  {roleIcons[kind]}
+                </span>
+                <h3>{t.landing.roles[kind].title}</h3>
+                <p>{t.landing.roles[kind].text}</p>
+                {!data ? (
+                  <>
+                    {!gaveUp && (
+                      <div className="picker-wait" role="status">
+                        {users.error ? t.landing.peopleRetrying : t.landing.loadingPeople}
+                      </div>
+                    )}
+                    <button disabled>{t.landing.roles[kind].signIn}</button>
+                  </>
+                ) : (
+                  <>
+                    {data[kind].length > 0 && (
+                      <select
+                        aria-label={t.landing.person(t.landing.roles[kind].title)}
+                        value={chosen[kind] ?? `${data[kind][0]?.userId}:${data[kind][0]?.organizationId}`}
+                        onChange={(e) => setChosen({ ...chosen, [kind]: e.target.value })}
+                      >
+                        {Object.entries(Object.groupBy(data[kind], (u) => u.region ?? u.organization)).map(([group, list]) => (
+                          <optgroup key={group} label={group}>
+                            {list!.map((u) => (
+                              <option key={`${u.userId}:${u.organizationId}`} value={`${u.userId}:${u.organizationId}`}>
+                                {kind === 'store' ? `${u.organization} — ` : ''}
+                                {u.userName}, {t.roles[u.role]}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    )}
+                    {data[kind].length === 0 ? (
+                      <p className="muted small">{t.landing.noMatch}</p>
+                    ) : data.matches[kind] > data[kind].length ? (
+                      <p className="muted small">{t.landing.showing(units(data[kind].length), units(data.matches[kind]))}</p>
+                    ) : null}
+                    <button onClick={() => signIn(kind, data[kind])} disabled={data[kind].length === 0}>
+                      {t.landing.roles[kind].signIn}
+                    </button>
+                  </>
+                )}
+              </section>
+            );
+          })}
+        </div>
       </section>
 
       <section className="wrap">
