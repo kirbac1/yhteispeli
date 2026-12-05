@@ -383,6 +383,17 @@
         }
       }
     },
+    "%lld percent off" : {
+      "comment" : "VoiceOver label of the round discount sticker on a product",
+      "localizations" : {
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld prosentin alennus"
+          }
+        }
+      }
+    },
     "%lld to reply" : {
       "localizations" : {
         "fi" : {

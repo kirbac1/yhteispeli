@@ -1,11 +1,23 @@
 import SwiftUI
 import UIKit
 
-/// Yhteispeli's look: system colours and text styles, plus the brand orange.
+/// Yhteispeli's look, in the style of a Finnish grocery app: a warm background, white cards with a hairline,
+/// orange pill buttons and steppers, round price stickers. System text styles, so Dynamic Type still works.
 enum Theme {
     /// The brand orange #ff6a00, for fills: the mark, the display sign, shelf strips.
     static let brand = Color(red: 1, green: 0x6A / 255, blue: 0)
     static let brandUI = UIColor(red: 1, green: 0x6A / 255, blue: 0, alpha: 1)
+    /// Orange for big fills under bold white text (buttons, badges): deep enough for 3:1 with white.
+    static let cta = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xFF7A1A) : UIColor(hex: 0xEB5F00) })
+    /// The screen behind the cards: a warm off-white, a warm near-black in dark mode.
+    static let background = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x15110E) : UIColor(hex: 0xFBF6F1) })
+    /// A card's own fill.
+    static let surface = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x241E1A) : .white })
+    /// The thin line around cards and chips.
+    static let hairline = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.09) : UIColor(hex: 0xEDE2D7) })
+    /// The orange header band at the top of each home, deep enough at both ends for white bold text.
+    static let header = LinearGradient(colors: [Color(UIColor(hex: 0xE65C00)), Color(UIColor(hex: 0xC94400))],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing)
     /// Orange for text and tints: darker in light mode, lighter in dark mode, so it keeps 4.5:1 contrast.
     static let accent = Color("AccentColor")
     /// Text on an `accent` fill: white on the dark orange, near-black on the light one.
@@ -45,34 +57,184 @@ extension UIColor {
     }
 }
 
-/// The main action: a full-width orange button that grows with Dynamic Type.
+/// The main action: an orange pill that grows with Dynamic Type. Full width by default; `.pill` fits its label.
 struct PrimaryButtonStyle: ButtonStyle {
+    var fullWidth = true
     @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.weight(.semibold))
+            .font(.body.weight(.bold))
             .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .padding(.horizontal, 12)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 50)
+            .padding(.horizontal, fullWidth ? 12 : 22)
             .foregroundStyle(isEnabled ? Theme.onAccent : Color.secondary)
-            .background(isEnabled ? Theme.accent : Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .background(isEnabled ? Theme.cta : Color(.tertiarySystemFill), in: Capsule())
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.2), value: configuration.isPressed)
     }
 }
 
 extension ButtonStyle where Self == PrimaryButtonStyle {
     static var primary: PrimaryButtonStyle { PrimaryButtonStyle() }
+    static var pill: PrimaryButtonStyle { PrimaryButtonStyle(fullWidth: false) }
+}
+
+/// The second action next to a primary one: an orange outline pill (back, save draft).
+struct OutlineButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.bold))
+            .lineLimit(1)
+            .frame(minWidth: 50, minHeight: 50)
+            .padding(.horizontal, 16)
+            .foregroundStyle(isEnabled ? Theme.accent : Color.secondary)
+            .background(Theme.surface, in: Capsule())
+            .overlay(Capsule().stroke(isEnabled ? Theme.cta : Theme.hairline, lineWidth: 1.5))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.2), value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == OutlineButtonStyle {
+    static var outline: OutlineButtonStyle { OutlineButtonStyle() }
+}
+
+/// A price as on a shelf label: whole euros big, cents raised and small. VoiceOver reads the plain amount.
+struct PriceTag: View {
+    let cents: Int
+    var size: CGFloat = 26
+    var color: Color = .primary
+    @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
+
+    var body: some View {
+        let s = size * scale
+        HStack(alignment: .top, spacing: 1) {
+            Text(verbatim: "\(cents / 100)")
+                .font(.system(size: s, weight: .heavy))
+            VStack(alignment: .leading, spacing: -s * 0.08) {
+                Text(verbatim: String(format: "%02d", cents % 100))
+                    .font(.system(size: s * 0.5, weight: .heavy))
+                Text(verbatim: "€")
+                    .font(.system(size: s * 0.36, weight: .bold))
+            }
+            .padding(.top, s * 0.1)
+        }
+        .monospacedDigit()
+        .foregroundStyle(color)
+        .fixedSize()
+        .accessibilityElement()
+        .accessibilityLabel(Format.money(cents))
+    }
+}
+
+/// A round sticker with the discount, "−25 %", tilted a little like one stuck on by hand.
+struct DiscountBadge: View {
+    let percent: Int
+    var size: CGFloat = 46
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    /// The discount in whole percent, or nil when the campaign price is not below the list price.
+    static func percent(list: Int, promo: Int) -> Int? {
+        guard list > 0, promo < list else { return nil }
+        let p = Int((Double(list - promo) / Double(list) * 100).rounded())
+        return p > 0 ? p : nil
+    }
+
+    var body: some View {
+        // Grows with the text, but not past 1.5×: at the largest sizes it would cover the product it sits on.
+        let s = size * min(scale, 1.5)
+        Text(Double(-percent) / 100, format: .percent)
+            .font(.system(size: s * 0.28, weight: .heavy))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(4)
+            .foregroundStyle(.white)
+            .frame(width: s, height: s)
+            .background(Theme.cta, in: Circle())
+            .rotationEffect(.degrees(-10))
+            .accessibilityLabel(String(localized: "\(percent) percent off", bundle: .app))
+    }
+}
+
+/// One option of `UnderlineTabs`.
+struct TabOption<Value: Hashable>: Identifiable {
+    let value: Value
+    let label: String
+    var id: String { label }
+}
+
+/// Tabs with an orange underline under the chosen one, for what a list shows. Scrolls sideways when long.
+struct UnderlineTabs<Value: Hashable>: View {
+    @Binding var selection: Value
+    let options: [TabOption<Value>]
+    @Namespace private var namespace
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 22) {
+                ForEach(options) { option in
+                    let on = option.value == selection
+                    Button {
+                        withAnimation(.spring(duration: 0.3)) { selection = option.value }
+                    } label: {
+                        VStack(spacing: 7) {
+                            Text(option.label)
+                                .font(.subheadline.weight(on ? .bold : .medium))
+                                .foregroundStyle(on ? Color.primary : Color.secondary)
+                            ZStack {
+                                Capsule().fill(Color.clear).frame(height: 3)
+                                if on {
+                                    Capsule().fill(Theme.cta).frame(height: 3)
+                                        .matchedGeometryEffect(id: "underline", in: namespace)
+                                }
+                            }
+                        }
+                        .fixedSize()
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 2)
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .background(alignment: .bottom) { Theme.hairline.frame(height: 1) }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
+/// A filter menu's label as an outlined chip: "All categories", "Reply by".
+struct ChipLabel: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol).foregroundStyle(Theme.accent)
+            Text(title).foregroundStyle(Color.primary)
+            Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+        }
+        .font(.subheadline.weight(.semibold))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(Theme.surface, in: Capsule())
+        .overlay(Capsule().stroke(Theme.hairline, lineWidth: 1))
+    }
 }
 
 /// The app's mark: two overlapping rounded squares (a supplier and a store planning together).
+/// Inverted, it is white with an orange symbol, for the orange header.
 struct BrandMark: View {
     var size: CGFloat = 44
+    var inverted = false
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).fill(Theme.brand)
+            RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).fill(inverted ? Color.white : Theme.brand)
             Image(systemName: "square.on.square.fill")
                 .font(.system(size: size * 0.5, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(inverted ? Theme.brand : Color.white)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

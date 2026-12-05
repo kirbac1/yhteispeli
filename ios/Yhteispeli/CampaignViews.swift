@@ -228,16 +228,12 @@ struct CampaignDetailView: View {
         CardHeading(text: String(localized: "Products", bundle: .app))
         ForEach(Array(c.products.enumerated()), id: \.element.id) { i, p in
             HStack(alignment: .top, spacing: 12) {
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.packColor(i))
-                    .frame(width: 10, height: 44).accessibilityHidden(true)
+                ProductThumb(product: p, colorIndex: i)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(p.name).font(.body.weight(.semibold))
-                    HStack(spacing: 6) {
-                        Text(Format.money(p.promoPriceCents)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.accent)
-                        Text(Format.money(p.listPriceCents)).font(.subheadline).strikethrough().foregroundStyle(.secondary)
-                    }
+                    Text(p.name).font(.subheadline.weight(.semibold))
+                    ProductPrices(product: p)
                     Label("Support \(Format.money(p.supportCentsPerUnit)) / unit", systemImage: "eurosign.circle")
-                        .font(.caption.weight(.medium)).foregroundStyle(Theme.good)
+                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.good)
                     Text("\(Category.title(p.category)) · GTIN \(p.gtin)").font(.caption).foregroundStyle(.tertiary)
                 }
             }
@@ -249,13 +245,12 @@ struct CampaignDetailView: View {
     @ViewBuilder private func repliesSection(_ c: CampaignDetail) -> some View {
         let shown = c.participations.filter { filter == nil || $0.status == filter }
         CardHeading(text: String(localized: "Stores (\(Format.units(c.participations.count)))", bundle: .app))
-        Picker("Show", selection: $filter) {
-            Text("All").tag(ReplyStatus?.none)
-            Text("Accepted").tag(ReplyStatus?.some(.accepted))
-            Text("Declined").tag(ReplyStatus?.some(.declined))
-            Text("Awaiting").tag(ReplyStatus?.some(.invited))
-        }
-        .pickerStyle(.segmented)
+        UnderlineTabs(selection: $filter, options: [
+            TabOption(value: nil, label: String(localized: "All", bundle: .app)),
+            TabOption(value: .accepted, label: String(localized: "Accepted", bundle: .app)),
+            TabOption(value: .declined, label: String(localized: "Declined", bundle: .app)),
+            TabOption(value: .invited, label: String(localized: "Awaiting", bundle: .app)),
+        ])
         if shown.isEmpty {
             Text(c.participations.isEmpty ? String(localized: "No stores invited yet.", bundle: .app) : String(localized: "No stores here.", bundle: .app))
                 .foregroundStyle(.secondary).card()

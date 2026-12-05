@@ -4,6 +4,13 @@ import SwiftUI
 struct YhteispeliApp: App {
     @State private var model = AppModel()
 
+    init() {
+        // Heavy titles, as grocery apps set their headings; scaled, so Dynamic Type still applies.
+        let bar = UINavigationBar.appearance()
+        bar.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: .systemFont(ofSize: 34, weight: .heavy))]
+        bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: .systemFont(ofSize: 17, weight: .bold))]
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

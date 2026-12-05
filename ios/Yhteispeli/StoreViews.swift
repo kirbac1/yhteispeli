@@ -491,10 +491,9 @@ private struct ReplyFlow: View {
                     error = nil
                     if let back = Step(rawValue: step.rawValue - 1) { self.step = back } else { self.step = nil }
                 } label: {
-                    Image(systemName: "chevron.left").font(.body.weight(.bold)).frame(width: 50, height: 50)
+                    Image(systemName: "chevron.left").font(.body.weight(.bold))
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.roundedRectangle(radius: 14))
+                .buttonStyle(.outline)
                 .accessibilityLabel("Back")
             }
             Button {
@@ -686,6 +685,8 @@ private struct ProductCard: View {
     let savedUnits: Int?
     var focused: FocusState<String?>.Binding
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The stepper's − and + grow with the text, so the glyphs stay inside the pill.
+    @ScaledMetric(relativeTo: .body) private var stepperButton: CGFloat = 42
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize || !editable
@@ -693,19 +694,12 @@ private struct ProductCard: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
             HStack(alignment: .top, spacing: 12) {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(Theme.packColor(colorIndex))
-                    .frame(width: 10, height: 44)
-                    .accessibilityHidden(true)
+                ProductThumb(product: product, colorIndex: colorIndex)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(product.name).font(.body.weight(.semibold))
-                    HStack(spacing: 6) {
-                        Text(Format.money(product.promoPriceCents)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.accent)
-                        Text(Format.money(product.listPriceCents)).font(.subheadline).strikethrough().foregroundStyle(.secondary)
-                            .accessibilityLabel("list price \(Format.money(product.listPriceCents))")
-                    }
+                    Text(product.name).font(.subheadline.weight(.semibold))
+                    ProductPrices(product: product)
                     Label("Support \(Format.money(product.supportCentsPerUnit)) / unit", systemImage: "eurosign.circle")
-                        .font(.caption.weight(.medium)).foregroundStyle(Theme.good)
+                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.good)
                     if let savedUnits, savedUnits > 0 {
                         Text("Your units: \(Format.units(savedUnits))").font(.footnote.weight(.semibold))
                     }
@@ -721,37 +715,40 @@ private struct ProductCard: View {
 
     private var current: Int { Int(units) ?? 0 }
 
+    /// − units + in one orange pill, as a shopping cart counts items. Units can also be typed.
     private var stepper: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
             Button {
                 let n = max(0, current - DisplayLayout.unitsPerPack)
                 units = n == 0 ? "" : String(n)
             } label: {
-                Image(systemName: "minus").font(.body.weight(.bold)).frame(width: 30, height: 30)
+                Image(systemName: "minus").font(.body.weight(.bold)).frame(width: stepperButton, height: stepperButton).contentShape(Rectangle())
             }
-            .buttonStyle(.bordered)
+            .foregroundStyle(current == 0 ? Color(.tertiaryLabel) : Theme.accent)
             .disabled(current == 0)
             .accessibilityLabel("\(DisplayLayout.unitsPerPack) fewer units of \(product.name)")
 
             TextField("0", text: $units)
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
-                .font(.title3.weight(.bold).monospacedDigit())
-                .frame(minWidth: 52, maxWidth: 72)
-                .padding(.vertical, 6)
-                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
+                .font(.headline.weight(.heavy).monospacedDigit())
+                .frame(minWidth: 40, maxWidth: 60)
                 .focused(focused, equals: product.id)
                 .accessibilityLabel("Planned units of \(product.name)")
 
             Button {
                 units = String(current + DisplayLayout.unitsPerPack)
             } label: {
-                Image(systemName: "plus").font(.body.weight(.bold)).frame(width: 30, height: 30)
+                Image(systemName: "plus").font(.body.weight(.bold)).frame(width: stepperButton, height: stepperButton).contentShape(Rectangle())
             }
-            .buttonStyle(.borderedProminent)
+            .foregroundStyle(current == 0 ? Theme.onAccent : Theme.accent)
+            .background { if current == 0 { Circle().fill(Theme.cta).padding(3) } }
             .accessibilityLabel("\(DisplayLayout.unitsPerPack) more units of \(product.name)")
         }
-        .buttonBorderShape(.circle)
+        .buttonStyle(.plain)
+        .background(Theme.surface, in: Capsule())
+        .overlay(Capsule().stroke(current == 0 ? Theme.hairline : Theme.cta, lineWidth: 1.5))
+        .animation(.spring(duration: 0.25), value: current == 0)
         .sensoryFeedback(.increase, trigger: current)
     }
 }

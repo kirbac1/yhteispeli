@@ -160,7 +160,7 @@ struct LoadableView<T, Content: View>: View {
             } description: {
                 Text(error.message)
             } actions: {
-                Button("Try again") { Task { await retry() } }.buttonStyle(.borderedProminent)
+                Button("Try again") { Task { await retry() } }.buttonStyle(.pill)
             }
         case .loaded(let value, _):
             content(value)

@@ -82,21 +82,21 @@ struct CampaignFilters: View {
     var regions: [String] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Picker("Show", selection: $pager.query.state) {
-                ForEach(states) { Text($0.label).tag(Optional($0)) }
-                Text("All").tag(CampaignQuery.State?.none)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+        VStack(alignment: .leading, spacing: 12) {
+            UnderlineTabs(selection: $pager.query.state,
+                          options: states.map { TabOption(value: Optional($0), label: $0.label) }
+                              + [TabOption(value: nil, label: String(localized: "All", bundle: .app))])
             // One row that scrolls sideways when the menus outgrow the screen (three of them, Finnish, large text),
             // so each label stays whole.
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 24) { menus }
-                    .padding(.horizontal, 4)
+                HStack(spacing: 8) { menus }
+                    .padding(.horizontal, 1)
+                    .padding(.vertical, 1)
             }
-            .font(.subheadline)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            // Runs to the screen edges (past CardScreen's 16 pt), so a chip cut off at the edge says "swipe".
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .padding(.horizontal, -16)
         }
     }
 
@@ -107,8 +107,8 @@ struct CampaignFilters: View {
                 ForEach(CampaignQuery.categories, id: \.self) { Text(Category.title($0)).tag(Optional($0)) }
             }
         } label: {
-            Label(pager.query.category.map(Category.title) ?? String(localized: "All categories", bundle: .app),
-                  systemImage: "line.3.horizontal.decrease.circle")
+            ChipLabel(title: pager.query.category.map(Category.title) ?? String(localized: "All categories", bundle: .app),
+                      symbol: "line.3.horizontal.decrease")
         }
         if !regions.isEmpty {
             Menu {
@@ -117,7 +117,7 @@ struct CampaignFilters: View {
                     ForEach(regions, id: \.self) { Text($0).tag(Optional($0)) }
                 }
             } label: {
-                Label(pager.query.region ?? String(localized: "All regions", bundle: .app), systemImage: "map")
+                ChipLabel(title: pager.query.region ?? String(localized: "All regions", bundle: .app), symbol: "map")
             }
         }
         Menu {
@@ -125,7 +125,7 @@ struct CampaignFilters: View {
                 ForEach(CampaignQuery.Sort.allCases) { Text($0.label).tag($0) }
             }
         } label: {
-            Label(pager.query.sort.shortLabel, systemImage: "arrow.up.arrow.down")
+            ChipLabel(title: pager.query.sort.shortLabel, symbol: "arrow.up.arrow.down")
         }
     }
 }

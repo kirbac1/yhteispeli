@@ -91,11 +91,24 @@ products.").
 
 ## Look
 
-Native iOS: inset grouped lists, system fonts and text styles only (Dynamic Type works up to the
-accessibility sizes; rows rearrange when text is large), SF Symbols, dark mode through system colours.
-The brand orange `#ff6a00` is used for fills (the mark, the sign, the shelf strips, the pack
-colours); text and button tints use a darker orange in light mode and a lighter one in dark mode so
-they keep 4.5:1 contrast.
+In the style of a Finnish grocery app, so a store person feels at home: a warm off-white screen
+with white cards and a hairline border, bold heavy headings, an orange band at the top of each home
+naming the organization, orange pill buttons (a full-width primary, an outlined secondary), tabs
+with an orange underline, filter menus as outlined chips in a row that scrolls to the screen edges,
+and round role buttons on the sign-in. Products look like shop listings: a soft tile in the pack
+colour, a tilted round discount sticker ("−30 %"), the price as on a shelf label (big euros, small
+raised cents) next to the struck-through list price, and an orange − units + stepper that starts as a
+filled + button. The parts live in `Theme.swift` (`PrimaryButtonStyle`, `OutlineButtonStyle`,
+`PriceTag`, `DiscountBadge`, `UnderlineTabs`, `ChipLabel`) and `Cards.swift` (`CardScreen`,
+`OrganizationCard`, `ProductThumb`, `ProductPrices`). The style is our own; no K-Group logo, font or
+artwork.
+
+System fonts and text styles only: Dynamic Type works up to the accessibility sizes, rows
+rearrange when text is large, and the round controls grow with the text (`@ScaledMetric`). SF
+Symbols; dark mode turns the screen a warm near-black. The brand orange `#ff6a00` is used for fills
+(the mark, the sign, the shelf strips, the pack colours). Buttons and stickers use a deeper orange
+(`Theme.cta`) that keeps 3:1 under bold white text; text and tints use a darker orange in light mode
+and a lighter one in dark mode so they keep 4.5:1 contrast.
 
 ## Left out of v1
 

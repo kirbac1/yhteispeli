@@ -119,10 +119,10 @@ struct SuggestView: View {
             bottomBar {
                 HStack(spacing: 10) {
                     Button { withAnimation { step = .items } } label: { Image(systemName: "chevron.left") }
-                        .buttonStyle(.bordered).controlSize(.large)
+                        .buttonStyle(.outline)
                         .accessibilityLabel("Back")
                     Button { Task { await saveDraft() } } label: { Text("Save draft").lineLimit(1) }
-                        .buttonStyle(.bordered).controlSize(.large)
+                        .buttonStyle(.outline)
                         .disabled(!ready || saving)
                     Button("Next: stores") { withAnimation { step = .stores } }
                         .buttonStyle(.primary)
@@ -233,6 +233,7 @@ struct SuggestView: View {
 private struct ProductPickCard: View {
     let product: Product
     @Binding var pick: SuggestView.Pick?
+    @ScaledMetric(relativeTo: .body) private var addSize: CGFloat = 40
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -249,9 +250,13 @@ private struct ProductPickCard: View {
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: pick == nil ? "plus.circle" : "checkmark.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(pick == nil ? Color(.tertiaryLabel) : Theme.accent)
+                    // An orange add button, as on a grocery app's product tile; once added, an outlined tick.
+                    Image(systemName: pick == nil ? "plus" : "checkmark")
+                        .font(.body.weight(.heavy))
+                        .foregroundStyle(pick == nil ? Theme.onAccent : Theme.accent)
+                        .frame(width: addSize, height: addSize)
+                        .background(pick == nil ? Theme.cta : Theme.surface, in: Circle())
+                        .overlay(Circle().stroke(pick == nil ? Color.clear : Theme.cta, lineWidth: 1.5))
                 }
                 .contentShape(Rectangle())
             }
@@ -364,7 +369,7 @@ struct StorePickerScreen: View {
                 HStack(spacing: 10) {
                     if let back {
                         Button(action: back) { Image(systemName: "chevron.left") }
-                            .buttonStyle(.bordered).controlSize(.large)
+                            .buttonStyle(.outline)
                             .accessibilityLabel("Back")
                     }
                     Button {

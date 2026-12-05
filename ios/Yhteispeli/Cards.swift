@@ -1,8 +1,12 @@
 import SwiftUI
 
-// The app's building blocks: every screen is a column of cards on the grouped background, one idea per card.
+// The app's building blocks: every screen is a column of cards on the warm background, one idea per card.
 
-/// A rounded card on the grouped background.
+/// The corner radius every card shares.
+let cardRadius: CGFloat = 18
+
+/// A white card with a hairline on the warm background; a tint washes it lightly, a peach card for the money and
+/// the progress.
 struct CardModifier: ViewModifier {
     var padding: CGFloat = 16
     var tint: Color? = nil
@@ -12,14 +16,18 @@ struct CardModifier: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
             .background {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(Color(.secondarySystemGroupedBackground))
+                RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
+                    .fill(Theme.surface)
                     .overlay {
                         if let tint {
-                            RoundedRectangle(cornerRadius: 20, style: .continuous).fill(tint.opacity(0.10))
+                            RoundedRectangle(cornerRadius: cardRadius, style: .continuous).fill(tint.opacity(0.09))
                         }
                     }
-                    .shadow(color: .black.opacity(0.06), radius: 8, y: 3)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
+                            .stroke(tint?.opacity(0.18) ?? Theme.hairline, lineWidth: 1)
+                    }
+                    .shadow(color: Color(red: 0.45, green: 0.25, blue: 0.1).opacity(0.05), radius: 6, y: 2)
             }
     }
 }
@@ -40,20 +48,20 @@ struct CardScreen<Content: View>: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Theme.background)
         .scrollDismissesKeyboard(.interactively)
     }
 }
 
-/// A small heading above a group of cards.
+/// A bold heading above a group of cards, as a grocery app titles its sections.
 struct CardHeading: View {
     let text: String
     var body: some View {
         Text(text)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
-            .padding(.top, 6)
+            .font(.title3.weight(.heavy))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 2)
+            .padding(.top, 10)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -80,17 +88,62 @@ struct CategoryBadge: View {
         return Theme.packColor(i)
     }
 
+    /// A soft tile in the category's colour, like a product picture on a white card.
     var body: some View {
         let color = Self.color(category)
-        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
-            .fill(LinearGradient(colors: [color, color.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+            .fill(color.opacity(0.14))
             .overlay {
                 Image(systemName: Self.symbol(category))
-                    .font(.system(size: size * 0.45, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: size * 0.46, weight: .semibold))
+                    .foregroundStyle(color)
             }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
+    }
+}
+
+/// A product's picture stand-in: its category symbol on a soft tile in its pack colour (the colour it has on the
+/// display), with the discount sticker on the corner.
+struct ProductThumb: View {
+    let product: CampaignProduct
+    let colorIndex: Int
+    var size: CGFloat = 58
+
+    var body: some View {
+        let color = Theme.packColor(colorIndex)
+        RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+            .fill(color.opacity(0.14))
+            .overlay {
+                Image(systemName: CategoryBadge.symbol(product.category))
+                    .font(.system(size: size * 0.42, weight: .semibold))
+                    .foregroundStyle(color)
+            }
+            .frame(width: size, height: size)
+            .overlay(alignment: .topLeading) {
+                if let off = DiscountBadge.percent(list: product.listPriceCents, promo: product.promoPriceCents) {
+                    DiscountBadge(percent: off, size: 36).offset(x: -10, y: -10)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// The campaign price as a shelf label, the list price struck through beside it.
+struct ProductPrices: View {
+    let product: CampaignProduct
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            PriceTag(cents: product.promoPriceCents, size: 24)
+            if product.listPriceCents > product.promoPriceCents {
+                Text(Format.money(product.listPriceCents))
+                    .font(.footnote.weight(.medium))
+                    .strikethrough()
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("list price \(Format.money(product.listPriceCents))")
+            }
+        }
     }
 }
 
@@ -179,7 +232,7 @@ struct CardLink<Value: Hashable, Content: View>: View {
         NavigationLink(value: value) {
             content
                 .card()
-                .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
         }
         .buttonStyle(PressableCard())
     }
@@ -211,7 +264,7 @@ struct ChoiceCard: View {
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(selected ? .white : tint)
                     .frame(width: 52, height: 52)
-                    .background(selected ? tint : tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(selected ? tint : tint.opacity(0.14), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(.headline)
                     Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -223,7 +276,7 @@ struct ChoiceCard: View {
             }
             .card()
             .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
                     .stroke(selected ? tint : .clear, lineWidth: 2)
             }
         }
@@ -270,7 +323,7 @@ struct CampaignCards<Card: View, Empty: View>: View {
             } description: {
                 Text(error.message)
             } actions: {
-                Button("Try again") { Task { await pager.start(model) } }.buttonStyle(.borderedProminent)
+                Button("Try again") { Task { await pager.start(model) } }.buttonStyle(.pill)
             }
         case .loaded(let page, _):
             if page.items.isEmpty {
@@ -301,31 +354,45 @@ struct FilterCard: View {
     var regions: [String] = []
 
     var body: some View {
+        // On the background, not in a card: tabs and chips read as part of the list they filter.
         CampaignFilters(pager: pager, states: states, regions: regions)
-            .card(padding: 12)
+            .padding(.top, 2)
     }
 }
 
-/// The acting organization as a card: who you act for, at the top of each home.
+/// The acting organization as an orange header band: who you act for, at the top of each home, the way a grocery
+/// app shows your own store first.
 struct OrganizationCard<Trailing: View>: View {
     let membership: Membership
     @ViewBuilder var trailing: Trailing
+    @ScaledMetric(relativeTo: .title3) private var iconSize: CGFloat = 46
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 44, height: 44)
-                .background(Theme.accentSoft, in: Circle())
+                .font(.system(size: iconSize * 0.44, weight: .bold))
+                .foregroundStyle(Theme.brand)
+                .frame(width: iconSize, height: iconSize)
+                .background(Color.white, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(membership.organization.name).font(.headline)
-                Text(membership.role.label).font(.subheadline).foregroundStyle(.secondary)
+                Text(membership.organization.name).font(.headline.weight(.heavy))
+                Text(membership.role.label).font(.subheadline.weight(.semibold)).opacity(0.95)
             }
+            .foregroundStyle(.white)
             Spacer(minLength: 0)
             trailing
         }
-        .card(padding: 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background {
+            // The circle is an overlay, so it cannot make the band taller than the card (a ZStack would).
+            RoundedRectangle(cornerRadius: cardRadius, style: .continuous).fill(Theme.header)
+                .overlay(alignment: .topTrailing) {
+                    // A soft circle in the corner, so the band is not flat.
+                    Circle().fill(Color.white.opacity(0.10)).frame(width: 120, height: 120).offset(x: 40, y: -50)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
+        }
         .accessibilityElement(children: .combine)
     }
 

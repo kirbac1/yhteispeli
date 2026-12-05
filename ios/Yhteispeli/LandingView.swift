@@ -45,20 +45,32 @@ struct LandingView: View {
         }
     }
 
+    /// An orange band with the name and what the app is for, white on orange like a grocery app's front page.
     private var hero: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            BrandMark(size: 64)
-            Text("Yhteispeli").font(.largeTitle.weight(.heavy))
+        VStack(alignment: .leading, spacing: 12) {
+            BrandMark(size: 60, inverted: true)
+            Text("Yhteispeli").font(.largeTitle.weight(.black))
             Text("Suppliers and stores plan campaigns together")
-                .font(.title3.weight(.semibold))
+                .font(.title3.weight(.heavy))
                 .fixedSize(horizontal: false, vertical: true)
             Text("Suppliers propose, stores reply in a minute, the chain office sees it all.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.subheadline.weight(.semibold))
+                .opacity(0.95)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .foregroundStyle(.white)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card(padding: 20, tint: Theme.brand)
+        .padding(22)
+        .background {
+            RoundedRectangle(cornerRadius: cardRadius, style: .continuous).fill(Theme.header)
+                .overlay(alignment: .bottomTrailing) {
+                    Circle().fill(Color.white.opacity(0.10)).frame(width: 190, height: 190).offset(x: 60, y: 70)
+                }
+                .overlay(alignment: .topTrailing) {
+                    Circle().fill(Color.white.opacity(0.08)).frame(width: 90, height: 90).offset(x: -40, y: 30)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
+        }
     }
 
     private var howItWorks: some View {
@@ -94,7 +106,7 @@ private struct RolePitchCard: View {
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(kind.tint)
                 .frame(width: 52, height: 52)
-                .background(kind.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(kind.tint.opacity(0.12), in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(kind.title).font(.headline)
@@ -108,39 +120,44 @@ private struct RolePitchCard: View {
     }
 }
 
-/// Store | Supplier | Chain office as three big toggle buttons; the chosen one fills with its colour.
+/// Store | Supplier | Chain office as a row of round icons, like a grocery app's quick actions: the chosen one
+/// fills orange.
 struct RoleToggle: View {
     @Binding var selection: OrgKind
-    @Namespace private var namespace
+    /// The circle grows with the text size, up to what still fits three across; the icon is sized from it.
+    @ScaledMetric(relativeTo: .title3) private var scaledCircle: CGFloat = 58
+    private var circle: CGFloat { min(scaledCircle, 96) }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(alignment: .top, spacing: 8) {
             ForEach(OrgKind.allCases) { kind in
                 let on = kind == selection
                 Button {
                     withAnimation(.spring(duration: 0.3)) { selection = kind }
                 } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: kind.symbol).font(.title3.weight(.semibold))
-                        Text(kind.title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                    VStack(spacing: 6) {
+                        Image(systemName: on ? "\(kind.symbol).fill" : kind.symbol)
+                            .font(.system(size: circle * 0.38, weight: .semibold))
+                            .foregroundStyle(on ? Theme.onAccent : Theme.accent)
+                            .frame(width: circle, height: circle)
+                            .background(on ? Theme.cta : Theme.surface, in: Circle())
+                            .overlay(Circle().stroke(on ? Color.clear : Theme.cta.opacity(0.45), lineWidth: 1.5))
+                            .scaleEffect(on ? 1.06 : 1)
+                        Text(kind.title)
+                            .font(.caption.weight(on ? .bold : .semibold))
+                            .foregroundStyle(on ? Color.primary : Color.secondary)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .foregroundStyle(on ? Color.white : Color.secondary)
-                    .background {
-                        if on {
-                            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                .fill(kind.tint)
-                                .matchedGeometryEffect(id: "role", in: namespace)
-                        }
-                    }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .card(padding: 5)
+        .padding(.vertical, 4)
         .sensoryFeedback(.selection, trigger: selection)
     }
 }
