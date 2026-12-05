@@ -127,7 +127,11 @@ struct PeopleScreen<Header: View>: View {
             let suggested = Self.suggested(rows, all: all)
             if !suggested.isEmpty {
                 CardHeading(text: String(localized: "Try these", bundle: .app))
-                ForEach(suggested) { row($0, note: Self.why($0, all: all)) }
+                // Their own stack: these people are listed again under Everyone, and two rows with the same id in
+                // CardScreen's LazyVStack leave the second one blank.
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(suggested) { row($0, note: Self.why($0, all: all)) }
+                }
             }
             CardHeading(text: String(localized: "Everyone (\(Format.units(total)))", bundle: .app))
             ForEach(rows) { row($0) }
