@@ -55,7 +55,6 @@ struct LandingView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("Suppliers propose, stores reply in a minute, the chain office sees it all.")
                 .font(.subheadline.weight(.semibold))
-                .opacity(0.95)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(.white)

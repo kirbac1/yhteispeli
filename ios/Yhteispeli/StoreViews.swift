@@ -689,26 +689,31 @@ private struct ProductCard: View {
     @ScaledMetric(relativeTo: .body) private var stepperButton: CGFloat = 42
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize || !editable
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-        layout {
-            HStack(alignment: .top, spacing: 12) {
-                ProductThumb(product: product, colorIndex: colorIndex)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(product.name).font(.subheadline.weight(.semibold))
-                    ProductPrices(product: product)
-                    Label("Support \(Format.money(product.supportCentsPerUnit)) / unit", systemImage: "eurosign.circle")
-                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.good)
-                    if let savedUnits, savedUnits > 0 {
-                        Text("Your units: \(Format.units(savedUnits))").font(.footnote.weight(.semibold))
+        HStack(alignment: .top, spacing: 12) {
+            ProductThumb(product: product, colorIndex: colorIndex)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(product.name).font(.subheadline.weight(.semibold))
+                // Beside the price, as a shop's + button sits, so the name and the support line keep the card's whole
+                // width (beside all of them it broke the support line in two). Under the price from xxLarge text,
+                // where both no longer fit on one line. Not ViewThatFits: that would build the stepper's text field
+                // twice, both on one focus binding.
+                if editable && typeSize < .xxLarge {
+                    HStack(alignment: .center, spacing: 8) {
+                        ProductPrices(product: product)
+                        Spacer(minLength: 0)
+                        stepper
                     }
+                } else {
+                    ProductPrices(product: product)
+                    if editable { stepper.padding(.vertical, 4) }
+                }
+                Label("Support \(Format.money(product.supportCentsPerUnit)) / unit", systemImage: "eurosign.circle")
+                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.good)
+                if let savedUnits, savedUnits > 0 {
+                    Text("Your units: \(Format.units(savedUnits))").font(.footnote.weight(.semibold))
                 }
             }
-            if editable {
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                stepper
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .card(padding: 14)
     }

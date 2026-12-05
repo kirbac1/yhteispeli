@@ -7,16 +7,19 @@ enum Theme {
     /// The brand orange #ff6a00, for fills: the mark, the display sign, shelf strips.
     static let brand = Color(red: 1, green: 0x6A / 255, blue: 0)
     static let brandUI = UIColor(red: 1, green: 0x6A / 255, blue: 0, alpha: 1)
-    /// Orange for big fills under bold white text (buttons, badges): deep enough for 3:1 with white.
-    static let cta = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xFF7A1A) : UIColor(hex: 0xEB5F00) })
+    /// Orange for fills under text (buttons, stickers, the stepper's +), with `onAccent` on it: the accent's own
+    /// dark orange in light mode, 4.7:1 under white, because labels are 17 pt and stickers smaller, which need
+    /// 4.5:1; a bright orange under near-black in dark mode.
+    static let cta = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xFF7A1A) : UIColor(hex: 0xC44F00) })
     /// The screen behind the cards: a warm off-white, a warm near-black in dark mode.
     static let background = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x15110E) : UIColor(hex: 0xFBF6F1) })
     /// A card's own fill.
     static let surface = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x241E1A) : .white })
     /// The thin line around cards and chips.
     static let hairline = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.09) : UIColor(hex: 0xEDE2D7) })
-    /// The orange header band at the top of each home, deep enough at both ends for white bold text.
-    static let header = LinearGradient(colors: [Color(UIColor(hex: 0xE65C00)), Color(UIColor(hex: 0xC94400))],
+    /// The orange header band at the top of each home: at least 4.5:1 under white at both ends, and still above it
+    /// under the band's soft white circles, so the 15 pt role line reads.
+    static let header = LinearGradient(colors: [Color(UIColor(hex: 0xC44F00)), Color(UIColor(hex: 0xA83A00))],
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
     /// Orange for text and tints: darker in light mode, lighter in dark mode, so it keeps 4.5:1 contrast.
     static let accent = Color("AccentColor")
@@ -149,7 +152,7 @@ struct DiscountBadge: View {
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .padding(4)
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.onAccent)
             .frame(width: s, height: s)
             .background(Theme.cta, in: Circle())
             .rotationEffect(.degrees(-10))

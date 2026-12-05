@@ -376,7 +376,7 @@ struct OrganizationCard<Trailing: View>: View {
                 .background(Color.white, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(membership.organization.name).font(.headline.weight(.heavy))
-                Text(membership.role.label).font(.subheadline.weight(.semibold)).opacity(0.95)
+                Text(membership.role.label).font(.subheadline.weight(.semibold))
             }
             .foregroundStyle(.white)
             Spacer(minLength: 0)

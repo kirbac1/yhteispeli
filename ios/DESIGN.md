@@ -106,9 +106,12 @@ artwork.
 System fonts and text styles only: Dynamic Type works up to the accessibility sizes, rows
 rearrange when text is large, and the round controls grow with the text (`@ScaledMetric`). SF
 Symbols; dark mode turns the screen a warm near-black. The brand orange `#ff6a00` is used for fills
-(the mark, the sign, the shelf strips, the pack colours). Buttons and stickers use a deeper orange
-(`Theme.cta`) that keeps 3:1 under bold white text; text and tints use a darker orange in light mode
-and a lighter one in dark mode so they keep 4.5:1 contrast.
+(the mark, the sign, the shelf strips, the pack colours). Everything with text on orange keeps
+4.5:1, because button labels are 17 pt and stickers smaller: buttons, stickers and the stepper's +
+use `Theme.cta`, the accent's dark orange under white in light mode and a bright orange under
+near-black in dark mode, and the header band runs from that dark orange to a darker one, with its
+soft circles kept faint enough to stay above 4.5:1. Text and tints use a darker orange in light mode
+and a lighter one in dark mode, also 4.5:1.
 
 ## Left out of v1
 
