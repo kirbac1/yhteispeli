@@ -23,7 +23,8 @@ enum Theme {
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
     /// Orange for text and tints: darker in light mode, lighter in dark mode, so it keeps 4.5:1 contrast.
     static let accent = Color("AccentColor")
-    /// Text on an `accent` fill: white on the dark orange, near-black on the light one.
+    /// Text and symbols on any of the coloured fills here (`cta`, `accent`, `good`, `waiting`, `blue`, `purple`): white in
+    /// light mode, where they are dark, near-black in dark mode, where they are light. 4.5:1 or more on each.
     static let onAccent = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.08, alpha: 1) : .white })
     static let accentSoft = Color(UIColor {
         $0.userInterfaceStyle == .dark
@@ -47,10 +48,20 @@ enum Theme {
             : UIColor(red: 0.55, green: 0.38, blue: 0.0, alpha: 1)
     })
 
-    /// Pack colours, one per product row, the same list as the web's PACK_COLORS.
+    /// The supplier's blue and the chain office's purple, for role names, badges and icons: the pack colours in light
+    /// mode, over 6:1 with white; lighter in dark mode, so they keep 5:1 as text on a dark card and under `onAccent`.
+    static let blue = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x688CDE) : UIColor(hex: 0x2B59C3) })
+    static let purple = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xC670BC) : UIColor(hex: 0x8F3985) })
+
+    /// Pack colours, one per product row, the same list as the web's PACK_COLORS. For fills without text on them:
+    /// white on the orange, yellow or teal is under 3:1.
     static let packHex: [UInt32] = [0xff6a00, 0x2b59c3, 0x1f8a5b, 0xf3b500, 0x8f3985, 0x0ea5a4, 0xd1495b]
     static func packUIColor(_ index: Int) -> UIColor { UIColor(hex: packHex[index % packHex.count]) }
     static func packColor(_ index: Int) -> Color { Color(uiColor: packUIColor(index)) }
+
+    /// Avatar circles: the pack colours' hues, deepened where needed so white initials keep 4.6:1, in either mode.
+    static let avatarHex: [UInt32] = [0xC44F00, 0x2B59C3, 0x1E8457, 0x946E00, 0x8F3985, 0x0B8282, 0xCF4255]
+    static func avatarColor(_ index: Int) -> Color { Color(uiColor: UIColor(hex: avatarHex[index % avatarHex.count])) }
 }
 
 extension UIColor {

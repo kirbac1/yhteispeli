@@ -72,7 +72,7 @@ struct Avatar: View {
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             // Sum of the scalars, not hashValue: that changes on every launch.
-            .background(Theme.packColor(name.unicodeScalars.reduce(0) { $0 + Int($1.value) }), in: Circle())
+            .background(Theme.avatarColor(name.unicodeScalars.reduce(0) { $0 + Int($1.value) }), in: Circle())
             .accessibilityHidden(true)
     }
 
@@ -165,7 +165,7 @@ struct PeopleScreen<Header: View>: View {
                 // Full width for the text; a Spacer here would take half of it at large sizes.
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if isCurrent(user) {
-                    Text("You").font(.caption.weight(.bold)).foregroundStyle(.white)
+                    Text("You").font(.caption.weight(.bold)).foregroundStyle(Theme.onAccent)
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(kind.tint, in: Capsule())
                 } else if signingIn == user.id { ProgressView() } else {

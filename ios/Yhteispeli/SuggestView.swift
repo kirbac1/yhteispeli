@@ -153,7 +153,7 @@ struct SuggestView: View {
     private var offerSummary: some View {
         let best = picks.values.map(\.supportCents).max() ?? 0
         return HStack(spacing: 0) {
-            InlineStat(value: "\(picks.count)", label: String(localized: "items", bundle: .app), symbol: "shippingbox.fill", tint: Theme.packColor(1))
+            InlineStat(value: "\(picks.count)", label: String(localized: "items", bundle: .app), symbol: "shippingbox.fill", tint: Theme.blue)
             Divider()
             InlineStat(value: Format.money(best), label: String(localized: "best support per unit", bundle: .app), symbol: "eurosign.circle.fill", tint: Theme.good)
             Divider()

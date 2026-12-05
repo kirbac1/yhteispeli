@@ -166,10 +166,10 @@ enum StoreBadge {
         [
             BadgeInfo(id: "first", title: String(localized: "First reply", bundle: .app),
                        detail: String(localized: "Reply to one invitation", bundle: .app),
-                       symbol: "paperplane.fill", tint: Theme.packColor(1), progress: s.replied, goal: 1),
+                       symbol: "paperplane.fill", tint: Theme.blue, progress: s.replied, goal: 1),
             BadgeInfo(id: "early", title: String(localized: "Early bird", bundle: .app),
                        detail: String(localized: "Reply 2 or more days early, 3 times", bundle: .app),
-                       symbol: "sunrise.fill", tint: Theme.packColor(3), progress: s.early, goal: 3),
+                       symbol: "sunrise.fill", tint: Theme.waiting, progress: s.early, goal: 3),
             BadgeInfo(id: "roll", title: String(localized: "On a roll", bundle: .app),
                        detail: String(localized: "5 replies in a row", bundle: .app),
                        symbol: "flame.fill", tint: Theme.accent, progress: s.bestStreak, goal: 5),
@@ -209,7 +209,7 @@ private struct BadgeTile: View {
         VStack(spacing: 8) {
             Image(systemName: badge.symbol)
                 .font(.title2.weight(.semibold))
-                .foregroundStyle(badge.earned ? .white : Color.secondary)
+                .foregroundStyle(badge.earned ? Theme.onAccent : Color.secondary)
                 .frame(width: 52, height: 52)
                 .background(badge.earned ? badge.tint : Color(.tertiarySystemFill), in: Circle())
             Text(badge.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
@@ -362,7 +362,7 @@ struct SupplierMineView: View {
         return [
             BadgeInfo(id: "sent", title: String(localized: "First campaign sent", bundle: .app),
                          detail: String(localized: "Invite stores to a campaign", bundle: .app),
-                         symbol: "paperplane.fill", tint: Theme.packColor(1), progress: sent, goal: 1),
+                         symbol: "paperplane.fill", tint: Theme.blue, progress: sent, goal: 1),
             BadgeInfo(id: "stores100", title: String(localized: "100 stores in", bundle: .app),
                          detail: String(localized: "Stores that joined your campaigns", bundle: .app),
                          symbol: "storefront.fill", tint: Theme.good, progress: joined, goal: 100),
@@ -371,7 +371,7 @@ struct SupplierMineView: View {
                          symbol: "shippingbox.fill", tint: Theme.accent, progress: confirmed, goal: 1),
             BadgeInfo(id: "stores1000", title: String(localized: "1,000 stores in", bundle: .app),
                          detail: String(localized: "Stores that joined your campaigns", bundle: .app),
-                         symbol: "trophy.fill", tint: Theme.packColor(3), progress: joined, goal: 1000),
+                         symbol: "trophy.fill", tint: Theme.waiting, progress: joined, goal: 1000),
         ]
     }
 }

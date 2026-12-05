@@ -86,7 +86,7 @@ struct LandingView: View {
         HStack(spacing: 12) {
             Text(verbatim: "\(number)")
                 .font(.headline)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.onAccent)
                 .frame(width: 32, height: 32)
                 .background(kind.tint, in: Circle())
                 .accessibilityHidden(true)
@@ -173,8 +173,8 @@ extension OrgKind {
     var tint: Color {
         switch self {
         case .store: return Theme.good
-        case .supplier: return Theme.packColor(1)
-        case .chain: return Theme.packColor(4)
+        case .supplier: return Theme.blue
+        case .chain: return Theme.purple
         }
     }
 

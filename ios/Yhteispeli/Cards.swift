@@ -435,7 +435,7 @@ struct Celebration: View {
                         .shadow(color: tint.opacity(0.5), radius: 20)
                     Image(systemName: symbol)
                         .font(.system(size: 50, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.onAccent)
                 }
                 .scaleEffect(shown ? 1 : 0.3)
                 Text(title).font(.title2.weight(.bold)).multilineTextAlignment(.center)

@@ -426,7 +426,7 @@ private struct ReplyFlow: View {
             Divider()
             // A store sees only its own reply in the detail, so the stores-joined count stays on the list's card.
             InlineStat(value: Format.day(campaign.startsOn), label: String(localized: "campaign starts", bundle: .app),
-                       symbol: "calendar", tint: Theme.packColor(1))
+                       symbol: "calendar", tint: Theme.blue)
         }
         .card(padding: 12)
     }

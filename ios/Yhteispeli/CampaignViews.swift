@@ -352,7 +352,7 @@ struct OverviewView: View {
                                    symbol: "megaphone.fill", tint: Theme.accent)
                         Divider()
                         InlineStat(value: Format.units(overview.totals.plannedUnits), label: String(localized: "Planned units", bundle: .app),
-                                   symbol: "shippingbox.fill", tint: Theme.packColor(1))
+                                   symbol: "shippingbox.fill", tint: Theme.blue)
                         Divider()
                         InlineStat(value: Format.wholeMoney(overview.totals.supportCents), label: String(localized: "Supplier support", bundle: .app),
                                    symbol: "eurosign.circle.fill", tint: Theme.good)

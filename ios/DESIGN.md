@@ -111,7 +111,11 @@ Symbols; dark mode turns the screen a warm near-black. The brand orange `#ff6a00
 use `Theme.cta`, the accent's dark orange under white in light mode and a bright orange under
 near-black in dark mode, and the header band runs from that dark orange to a darker one, with its
 soft circles kept faint enough to stay above 4.5:1. Text and tints use a darker orange in light mode
-and a lighter one in dark mode, also 4.5:1.
+and a lighter one in dark mode, also 4.5:1. The other colours with text on them or used as text (the
+store's green, the supplier's blue, the chain office's purple, amber) work the same way, with
+`Theme.onAccent` on them, and avatars use deeper versions of the pack colours so white initials keep
+4.6:1. The pack colours themselves stay for fills without text. `ContrastTests` checks all of this in
+both modes.
 
 ## Left out of v1
 
