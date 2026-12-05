@@ -3,46 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useState } from 'react';
 import type { DevUsers, OrgKind } from '@yhteispeli/contracts';
-import type { Model } from '../components/display-scene';
-import { Brand, DisplayScene, ErrorNote, Load } from '../components/ui';
+import { StoryRecapAnimation } from '../components/story-recap-animation';
+import { Brand, ErrorNote, Load } from '../components/ui';
 import { api, home, startSession, useLoad } from '../lib/api';
 import { useBenchmark } from '../lib/benchmark';
 import { units } from '../lib/format';
 import { currentLang, LanguageSwitch, useT } from '../lib/i18n';
 import type { Messages } from '../lib/messages';
-
-// The three kinds of display, as a store would set them up.
-const showcase: Model[] = [
-  {
-    fixture: 'shelf',
-    sign: { title: 'Meijeriviikko', detail: '−20 %' },
-    products: [
-      { id: 'a', category: 'dairy', units: 140 },
-      { id: 'b', category: 'dairy', units: 110 },
-      { id: 'c', category: 'snacks', units: 90 },
-      { id: 'd', category: 'frozen', units: 120 },
-    ],
-  },
-  {
-    fixture: 'end_cap',
-    sign: { title: 'Mehuviikko', detail: '1,75 €' },
-    products: [
-      { id: 'e', category: 'drinks', units: 150 },
-      { id: 'f', category: 'drinks', units: 120 },
-      { id: 'g', category: 'drinks', units: 140 },
-      { id: 'h', category: 'snacks', units: 70 },
-    ],
-  },
-  {
-    fixture: 'floor_stand',
-    sign: { title: 'Sadonkorjuu', detail: 'Kotimaista' },
-    products: [
-      { id: 'i', category: 'produce', units: 170 },
-      { id: 'j', category: 'bakery', units: 36 },
-      { id: 'k', category: 'produce', units: 90 },
-    ],
-  },
-];
 
 const roleIcons: Record<OrgKind, string> = { supplier: '🚚', store: '🏪', chain: '📊' };
 
@@ -120,25 +87,27 @@ export default function Landing() {
         </a>
       </div>
 
-      <section className="wrap hero">
-        <div>
-          <span className="eyebrow">{t.landing.eyebrow}</span>
-          <h1>
-            {t.landing.title} <em>{t.landing.titleEm}</em>
-          </h1>
-          <p className="lead">{t.landing.lead}</p>
-          <div className="hero-actions">
-            <a className="button" href="#try">
-              {t.landing.signInAsRole}
-            </a>
-            <a className="button secondary" href="/api/openapi.json">
-              API (OpenAPI)
-            </a>
+      <section className="wrap hero-showcase">
+        <div className="hero-header">
+          <div>
+            <span className="eyebrow">{t.landing.eyebrow}</span>
+            <h1>
+              {t.landing.title} <em>{t.landing.titleEm}</em>
+            </h1>
+          </div>
+          <div className="hero-copy">
+            <p className="lead">{t.landing.lead}</p>
+            <div className="hero-actions">
+              <a className="button" href="#try">
+                {t.landing.signInAsRole}
+              </a>
+              <a className="button secondary" href="/api/openapi.json">
+                API (OpenAPI)
+              </a>
+            </div>
           </div>
         </div>
-        <div className="hero-scene">
-          <DisplayScene models={showcase} />
-        </div>
+        <StoryRecapAnimation embedded />
       </section>
 
       <section className="wrap" id="try">
